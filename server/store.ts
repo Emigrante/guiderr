@@ -18,9 +18,10 @@ import type {
   UserAccount,
 } from '../src/types.ts';
 import { EMAIL_EVENT_IDS, defaultEmailTemplates, isDefaultTemplate, withCover } from '../src/utils/emailTemplate.ts';
+import { LANGUAGE_CODES, parseLanguage } from '../src/i18n/languages.ts';
 import { decryptSecret, encryptSecret, generateToken, maskSecret } from './crypto.ts';
 
-export const VALID_LANGS: LanguageCode[] = ['no', 'sv', 'da', 'fi', 'en'];
+export const VALID_LANGS: LanguageCode[] = LANGUAGE_CODES;
 export const ARR_SERVICES: ArrServiceKey[] = ['sonarr', 'sonarr4k', 'radarr', 'radarr4k'];
 
 export interface StoredIntegrationEndpoint {
@@ -94,7 +95,8 @@ const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
 export const DEFAULT_SETTINGS: SystemSettings = {
-  defaultLanguage: 'en',
+  // The language chosen in the installer (GUIDERR_LANGUAGE), shown on the first-visit page.
+  defaultLanguage: parseLanguage(process.env.GUIDERR_LANGUAGE) ?? 'en',
   guideDaysAhead: 14,
   timeFormat: '24h',
   defaultMovieQuota: { limit: 5, period: 'month', unlimited: false },

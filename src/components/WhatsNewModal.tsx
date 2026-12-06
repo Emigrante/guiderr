@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import type { LanguageCode } from '../types';
 import type { ChangelogSection } from '../changelog';
 import { localeFor, type TranslationDict } from '../i18n/translations';
+import { textLanguage } from '../i18n/languages';
 import { RichText } from '../i18n/RichText';
 
 interface WhatsNewModalProps {
@@ -55,7 +56,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({ entries, language,
                 <span className="text-slate-500"> · {formatDate(entry.date)}</span>
               </p>
               <ul className="space-y-2.5">
-                {(entry.items[language] || entry.items.en).map((item, i) => (
+                {(entry.items[textLanguage(language)] || entry.items.en).map((item, i) => (
                   <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-slate-300">
                     <span
                       className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"

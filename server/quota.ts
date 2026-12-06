@@ -1,6 +1,6 @@
 import type { MediaType, QuotaPeriod, QuotaSetting, RequestPermissions, UserAccount } from '../src/types.ts';
 import type { StoredDatabase } from './store.ts';
-import { EMAIL_WORDS, quotaPhrase } from '../src/utils/emailTemplate.ts';
+import { emailWords, quotaPhrase } from '../src/utils/emailTemplate.ts';
 
 /** Start of the current calendar period (server local time; set TZ in Docker). */
 export function periodStart(period: QuotaPeriod, now = new Date()): Date {
@@ -55,7 +55,7 @@ export function publicUser(db: StoredDatabase, user: UserAccount): UserAccount {
 export function quotaText(db: StoredDatabase, user: UserAccount, type: MediaType): string {
   const lang = db.settings.defaultLanguage;
   const q = quotaFor(user, type);
-  if (q.unlimited) return EMAIL_WORDS[lang].unlimited;
+  if (q.unlimited) return emailWords(lang).unlimited;
   return quotaPhrase(lang, quotaRemaining(db, user, type), q.limit, q.period);
 }
 

@@ -12,6 +12,8 @@ services:
       NODE_ENV: production
       PORT: 3000
       TZ: ${TZ:-Europe/Oslo}
+      # System language on the first visit: en, en-US, da, de, es, fr, it, nl, no, pl, pt, fi or sv
+      GUIDERR_LANGUAGE: ${GUIDERR_LANGUAGE:-}
       # Optional; generated automatically for each installation in /app/data when left empty
       SESSION_SECRET: ${SESSION_SECRET:-}
       PLEX_CLIENT_ID: ${PLEX_CLIENT_ID:-}

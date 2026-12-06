@@ -3,9 +3,9 @@ import type { EmailEvent, EmailSettingsView, MediaRequest, UserAccount } from '.
 import {
   COVER_TOKEN,
   EMAIL_EVENT_IDS,
-  EMAIL_WORDS,
   LOGO_TOKEN,
   emailEventLabel,
+  emailWords,
   episodeCount,
   formatEmailDate,
   formatEmailDateTime,
@@ -247,7 +247,7 @@ async function seriesEpisodeInfo(db: StoredDatabase, req: MediaRequest) {
 /** Values for the macros, keyed by English macro name (Norwegian names are mapped by renderTemplate). */
 export async function requestMacroValues(db: StoredDatabase, req: MediaRequest): Promise<Record<string, string>> {
   const lang = systemLang(db);
-  const words = EMAIL_WORDS[lang];
+  const words = emailWords(lang);
   const hour12 = db.settings.timeFormat === '12h';
   const user = db.users.find((u) => u.id === req.userId);
   const values: Record<string, string> = {

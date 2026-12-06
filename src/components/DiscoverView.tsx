@@ -5,6 +5,7 @@ import { fill, type TranslationDict } from '../i18n/translations';
 import { POSTER_PLACEHOLDER, resolvePosterSrc } from '../utils/mediaArtwork';
 import { SupportCard } from './SupportCard';
 import { DISCOVER_TEXTS } from '../i18n/discover';
+import { textLanguage } from '../i18n/languages';
 import {
   DISCOVER_GENRES,
   DISCOVER_LISTS,
@@ -79,7 +80,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [genre, setGenre] = useState<DiscoverGenre | null>(null);
   const [provider, setProvider] = useState<number | null>(null);
   const [providers, setProviders] = useState<StreamingProvider[]>([]);
-  const dt = DISCOVER_TEXTS[language] || DISCOVER_TEXTS.en;
+  const dt = DISCOVER_TEXTS[textLanguage(language)];
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<DiscoverItem[]>([]);

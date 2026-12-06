@@ -1,4 +1,4 @@
-import type { LanguageCode } from './types';
+import type { TextLanguage } from './i18n/languages.ts';
 import { compareVersions } from './utils/version.ts';
 
 export { compareVersions };
@@ -14,7 +14,8 @@ export interface ChangelogSection {
   version: string;
   /** Release date, YYYY-MM-DD. */
   date: string;
-  items: Record<LanguageCode, string[]>;
+  /** English, and the other languages it has been written in. Others are shown the English items. */
+  items: { en: string[] } & Partial<Record<TextLanguage, string[]>>;
 }
 
 export interface ChangelogEntry extends ChangelogSection {
@@ -23,6 +24,72 @@ export interface ChangelogEntry extends ChangelogSection {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.9.0',
+    date: '2026-12-06',
+    items: {
+      no: [
+        '**Sju nye språk:** Tysk, fransk, spansk, italiensk, portugisisk (Brasil), nederlandsk og polsk, i hele appen, adminpanelet, meldingene og e-postene. Guiderr har nå 13 språkvalg.',
+        '**Engelsk (UK) og engelsk (US):** Engelsk er nå britisk engelsk, med britiske datoer, kinopremierer og strømmetjenester. Velg engelsk (US) for amerikanske.',
+        '**Språkvalg i installasjonsskriptet:** Skriptet spør først hvilket språk du vil ha. Det bruker språket selv, og Guiderr starter med det som systemspråk.',
+      ],
+      sv: [
+        '**Sju nya språk:** Tyska, franska, spanska, italienska, portugisiska (Brasilien), nederländska och polska, i hela appen, adminpanelen, meddelandena och e-postmeddelandena. Guiderr har nu 13 språkval.',
+        '**Engelska (UK) och engelska (US):** Engelska är nu brittisk engelska, med brittiska datum, biopremiärer och streamingtjänster. Välj engelska (US) för amerikanska.',
+        '**Språkval i installationsskriptet:** Skriptet frågar först vilket språk du vill ha. Det använder språket själv, och Guiderr startar med det som systemspråk.',
+      ],
+      da: [
+        '**Syv nye sprog:** Tysk, fransk, spansk, italiensk, portugisisk (Brasilien), nederlandsk og polsk, i hele appen, adminpanelet, beskederne og e-mailene. Guiderr har nu 13 sprogvalg.',
+        '**Engelsk (UK) og engelsk (US):** Engelsk er nu britisk engelsk, med britiske datoer, biografpremierer og streamingtjenester. Vælg engelsk (US) for amerikanske.',
+        '**Sprogvalg i installationsscriptet:** Scriptet spørger først, hvilket sprog du vil have. Det bruger selv sproget, og Guiderr starter med det som systemsprog.',
+      ],
+      fi: [
+        '**Seitsemän uutta kieltä:** saksa, ranska, espanja, italia, portugali (Brasilia), hollanti ja puola koko sovelluksessa, hallintapaneelissa, viesteissä ja sähköposteissa. Guiderrissa on nyt 13 kielivaihtoehtoa.',
+        '**Englanti (UK) ja englanti (US):** Englanti on nyt brittienglantia, ja päivämäärät, elokuvateatterien ensi-illat ja suoratoistopalvelut ovat brittiläisiä. Valitse englanti (US), jos haluat amerikkalaiset.',
+        '**Kielivalinta asennusskriptissä:** Skripti kysyy ensin, mitä kieltä haluat. Se käyttää kieltä itse, ja Guiderr käynnistyy se järjestelmän kielenä.',
+      ],
+      de: [
+        '**Sieben neue Sprachen:** Deutsch, Französisch, Spanisch, Italienisch, Portugiesisch (Brasilien), Niederländisch und Polnisch, in der ganzen App, im Adminbereich, in den Meldungen und E-Mails. Guiderr bietet jetzt 13 Sprachen zur Wahl.',
+        '**Englisch (UK) und Englisch (US):** Englisch ist jetzt britisches Englisch, mit britischen Datumsangaben, Kinostarts und Streamingdiensten. Wähle Englisch (US) für die amerikanischen.',
+        '**Sprachwahl im Installationsskript:** Das Skript fragt zuerst, welche Sprache du möchtest. Es spricht dann selbst diese Sprache, und Guiderr startet mit ihr als Systemsprache.',
+      ],
+      fr: [
+        '**Sept nouvelles langues :** allemand, français, espagnol, italien, portugais (Brésil), néerlandais et polonais, dans toute l’application, le panneau d’administration, les messages et les e-mails. Guiderr propose désormais 13 langues.',
+        '**Anglais (UK) et anglais (US) :** L’anglais est désormais l’anglais britannique, avec les dates, les sorties en salle et les services de streaming du Royaume-Uni. Choisissez l’anglais (US) pour ceux des États-Unis.',
+        '**Choix de la langue dans le script d’installation :** Le script demande d’abord quelle langue vous voulez. Il l’utilise lui-même, et Guiderr démarre avec elle comme langue du système.',
+      ],
+      es: [
+        '**Siete idiomas nuevos:** alemán, francés, español, italiano, portugués (Brasil), neerlandés y polaco, en toda la aplicación, el panel de administración, los mensajes y los correos. Guiderr ofrece ahora 13 idiomas.',
+        '**Inglés (UK) e inglés (US):** El inglés es ahora inglés británico, con fechas, estrenos en cines y servicios de streaming del Reino Unido. Elige inglés (US) para los de Estados Unidos.',
+        '**Elección de idioma en el script de instalación:** El script pregunta primero qué idioma quieres. Lo usa él mismo, y Guiderr arranca con él como idioma del sistema.',
+      ],
+      it: [
+        '**Sette nuove lingue:** tedesco, francese, spagnolo, italiano, portoghese (Brasile), olandese e polacco, in tutta l’app, nel pannello di amministrazione, nei messaggi e nelle e-mail. Guiderr offre ora 13 lingue.',
+        '**Inglese (UK) e inglese (US):** L’inglese è ora inglese britannico, con date, uscite al cinema e servizi di streaming del Regno Unito. Scegli inglese (US) per quelli americani.',
+        '**Scelta della lingua nello script di installazione:** Lo script chiede per prima cosa quale lingua vuoi. La usa lui stesso, e Guiderr parte con quella come lingua di sistema.',
+      ],
+      pt: [
+        '**Sete idiomas novos:** alemão, francês, espanhol, italiano, português (Brasil), holandês e polonês, em todo o app, no painel de administração, nas mensagens e nos e-mails. O Guiderr agora oferece 13 idiomas.',
+        '**Inglês (UK) e inglês (US):** O inglês agora é o britânico, com datas, estreias nos cinemas e serviços de streaming do Reino Unido. Escolha inglês (US) para os dos Estados Unidos.',
+        '**Escolha de idioma no script de instalação:** O script pergunta primeiro qual idioma você quer. Ele mesmo passa a usá-lo, e o Guiderr começa com ele como idioma do sistema.',
+      ],
+      nl: [
+        '**Zeven nieuwe talen:** Duits, Frans, Spaans, Italiaans, Portugees (Brazilië), Nederlands en Pools, in de hele app, het beheerpaneel, de meldingen en de e-mails. Guiderr heeft nu 13 talen om uit te kiezen.',
+        '**Engels (UK) en Engels (US):** Engels is nu Brits Engels, met Britse datums, bioscooppremières en streamingdiensten. Kies Engels (US) voor de Amerikaanse.',
+        '**Taalkeuze in het installatiescript:** Het script vraagt eerst welke taal je wilt. Het gebruikt die taal zelf, en Guiderr start met die taal als systeemtaal.',
+      ],
+      pl: [
+        '**Siedem nowych języków:** niemiecki, francuski, hiszpański, włoski, portugalski (Brazylia), niderlandzki i polski – w całej aplikacji, panelu administracyjnym, komunikatach i e-mailach. Guiderr oferuje teraz 13 języków.',
+        '**Angielski (UK) i angielski (US):** Angielski to teraz brytyjski angielski, z brytyjskimi datami, premierami kinowymi i serwisami streamingowymi. Wybierz angielski (US), aby mieć amerykańskie.',
+        '**Wybór języka w skrypcie instalacyjnym:** Skrypt najpierw pyta, jakiego języka chcesz używać. Sam z niego korzysta, a Guiderr startuje z nim jako językiem systemu.',
+      ],
+      en: [
+        '**Seven new languages:** German, French, Spanish, Italian, Portuguese (Brazil), Dutch and Polish, throughout the app, the admin panel, the messages and the e-mails. Guiderr now has 13 language choices.',
+        '**English (UK) and English (US):** English is now British English, with British dates, cinema releases and streaming services. Choose English (US) for the American ones.',
+        '**Language choice in the install script:** The script first asks which language you want. It uses that language itself, and Guiderr starts with it as the system language.',
+      ],
+    },
+  },
   {
     version: '1.8.0',
     date: '2026-12-05',

@@ -26,7 +26,16 @@ const TMDB_LANGUAGE: Record<LanguageCode, string> = {
   sv: 'sv-SE',
   da: 'da-DK',
   fi: 'fi-FI',
+  // TMDB has few British texts, so both kinds of English ask for American ones.
   en: 'en-US',
+  'en-US': 'en-US',
+  de: 'de-DE',
+  fr: 'fr-FR',
+  es: 'es-ES',
+  it: 'it-IT',
+  pt: 'pt-BR',
+  nl: 'nl-NL',
+  pl: 'pl-PL',
 };
 
 /** Country for cinema listings and streaming services, per UI language. */
@@ -35,7 +44,15 @@ const TMDB_REGION: Record<LanguageCode, string> = {
   sv: 'SE',
   da: 'DK',
   fi: 'FI',
-  en: 'US',
+  en: 'GB',
+  'en-US': 'US',
+  de: 'DE',
+  fr: 'FR',
+  es: 'ES',
+  it: 'IT',
+  pt: 'BR',
+  nl: 'NL',
+  pl: 'PL',
 };
 
 /** ISO 639-1 codes to look for in TMDB translations, best match first. Norwegian exists as both "no" and "nb". */
@@ -45,6 +62,14 @@ const TRANSLATION_CODES: Record<LanguageCode, string[]> = {
   da: ['da'],
   fi: ['fi'],
   en: ['en'],
+  'en-US': ['en'],
+  de: ['de'],
+  fr: ['fr'],
+  es: ['es'],
+  it: ['it'],
+  pt: ['pt'],
+  nl: ['nl'],
+  pl: ['pl'],
 };
 
 const THEME_KEYWORDS: Record<SeasonalTheme, string> = {
@@ -114,6 +139,14 @@ const READABLE_LANGUAGES: Record<LanguageCode, string[]> = {
   da: ['no', 'nb', 'nn', 'sv'],
   fi: [],
   en: [],
+  'en-US': [],
+  de: [],
+  fr: [],
+  es: [],
+  it: [],
+  pt: [],
+  nl: [],
+  pl: [],
 };
 
 function isReadableOriginal(originalLanguage: string | undefined, lang: LanguageCode): boolean {
@@ -143,7 +176,7 @@ function pickLocalized(
     return undefined;
   };
   const own = TRANSLATION_CODES[lang];
-  const english = lang === 'en' ? [] : ['en'];
+  const english = TRANSLATION_CODES[lang].includes('en') ? [] : ['en'];
   // Made in this language, or in one the reader understands (Scandinavian): the original title wins over English.
   const madeInLanguage = isReadableOriginal(original.language, lang);
   return {
