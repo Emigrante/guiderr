@@ -56,13 +56,13 @@ The Docker image is built automatically and published to the GitHub Container Re
   - **Top list:** *Trending* (this week), *Most popular*, *Top rated*, *In cinemas now* and *Box office hits* (highest box office takings the last twelve months) for movies, and *On TV now* (new episodes the coming week) for series.
   - **Streaming service:** only titles on Netflix, HBO Max, Disney+, Prime Video, Viaplay, Apple TV, SkyShowtime and others, including national services such as NRK TV, TV 2 Play, SVT Play, DRTV and Yle Areena. The services shown are those available in the country that matches the chosen language.
   - **Genre:** action, adventure, comedy, drama, crime, thriller, horror, science fiction, fantasy, mystery, romance, family and kids, animation, anime, documentary, reality, history, war, western, music, talk shows and soaps. Genres that only exist for movies or for series are shown only when they fit.
-  - **Theme:** **Nordic** (titles made in the languages of the region: Norwegian, Swedish and Danish for Norwegian, Swedish and Danish users; Finnish and Swedish, shown as *Suomi ja Ruotsi*, for Finnish users; all four in English) and seasonal themes (Christmas, Easter, Halloween, Valentine's Day, summer).
+  - **Theme:** **Nordic** (titles made in the languages of the region: Norwegian, Swedish and Danish for Norwegian, Swedish and Danish users; Finnish and Swedish, shown as *Suomi ja Ruotsi*, for Finnish users; all four in the other languages) and seasonal themes (Christmas, Easter, Halloween, Valentine's Day, summer).
   - **Most watched** and **Most downloaded** *(with Trakt)*: what Trakt users watched, and added to their collections, the most this week. Shown when the administrator has added a Trakt Client ID. They can be combined with genre and Nordic.
 
   Tap a genre, service or theme again to turn it off. You can also search for specific titles.
 - **Wishes with season choice and 4K:** Users pick seasons and, if allowed, 4K. Seasons already on the server or already wished for are shown but cannot be picked again.
 - **Regret a wish:** A wish you got (approved, downloading or available) can be regretted under **My wishes**, with an optional reason. The administrator decides whether it is deleted from the server, and you get the answer by e-mail and in the app. See [Regretted wishes](#regretted-wishes).
-- **Five languages:** English, Norwegian, Swedish, Danish and Finnish. Each user can pick their own language; the administrator sets the system language. Titles come from TMDB in this order:
+- **13 languages:** English (UK and US), Danish, German, Spanish, French, Italian, Dutch, Norwegian, Polish, Portuguese (Brazil), Finnish and Swedish. Each user can pick their own language; the administrator sets the system language. English (UK) and English (US) have the same texts but British or American dates, cinema release dates and streaming services. Titles come from TMDB in this order:
   1. The official title in the chosen language, e.g. *Full House* → *«Under samme tak»* in Norwegian.
   2. The original title when the title was made in that language. For Norwegian, Swedish and Danish this also covers original titles in the other Scandinavian languages.
   3. English.
@@ -142,7 +142,9 @@ less install.sh
 sudo bash install.sh
 ```
 
-The script asks a few questions, with a suggested answer in brackets; press Enter to accept it:
+The script asks a few questions, with a suggested answer in brackets; press Enter to accept it.
+
+First it asks for the **language**. It suggests the server's own language (from `LANG`), or English when that is not one of Guiderr's languages. The script then speaks that language, and Guiderr starts with it as the system language, so the first visit is in that language too. The administrator can change it later under **Admin → Settings**.
 
 1. **Linux distribution.** The script reads `/etc/os-release` and shows what it found. If that is wrong, or the distribution is unknown, pick the family yourself:
 
@@ -175,7 +177,7 @@ The script asks a few questions, with a suggested answer in brackets; press Ente
 
 At the end the script shows the address to open. Continue with [First-time setup](#first-time-setup).
 
-**Updating:** With Node.js, click **Update** under **Admin → Updates** when Guiderr says a new version is out. You can also run the script again; it finds the installation and offers to update it. Without questions:
+**Updating:** With Node.js, click **Update** under **Admin → Updates** when Guiderr says a new version is out. You can also run the script again; it finds the installation and offers to update it. It asks for the language as well, suggesting the one the installation already has, and saves the choice in `.env` (Docker) or the `guiderr` service (Node.js). A `docker-compose.yml` from before version 1.9 gets the `GUIDERR_LANGUAGE` line added. The system language already chosen under **Admin → Settings** is kept. Without questions (the language is then left as it is):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Emigrante/guiderr/main/install.sh | sudo bash -s -- --update
@@ -190,6 +192,7 @@ curl -fsSL https://raw.githubusercontent.com/Emigrante/guiderr/main/install.sh |
 
 | Option | Meaning |
 | --- | --- |
+| `--lang CODE` | Language for the script and Guiderr: `en` (UK), `en-US`, `da`, `de`, `es`, `fr`, `it`, `nl`, `no`, `pl`, `pt` (Brazil), `fi` or `sv`. With `--yes` and no `--lang`, the server's language is used |
 | `--method docker\|node` | Docker (default on x86_64) or Node.js |
 | `--distro NAME` | Skip detection: `debian`, `fedora`, `rhel`, `arch`, `suse` or `alpine` |
 | `--webserver NAME` | `none`, `nginx`, `apache` or `caddy` |
@@ -414,6 +417,7 @@ All are optional. With Docker Compose, put them in a `.env` file next to `docker
 | `PORT` | `3000` | With Compose: the port on the host. Without Docker: the port the server listens on. |
 | `HOST` | `0.0.0.0` | Without Docker: the address the server listens on. `127.0.0.1` keeps it reachable only from the server itself, e.g. behind a reverse proxy. |
 | `TZ` | `Europe/Oslo` | Time zone for the guide, logs, e-mails and dates. Set it to yours. |
+| `GUIDERR_LANGUAGE` | `en` | System language of a new installation: `en` (English, UK), `en-US`, `da`, `de`, `es`, `fr`, `it`, `nl`, `no`, `pl`, `pt` (Brazilian Portuguese), `fi` or `sv`. The install script sets it. Once the administrator has saved a language under **Admin → Settings**, that one is used. |
 | `NODE_ENV` | `production` in Docker | Must be `production` in normal use. Without it a new installation starts with demo data. |
 | `SESSION_SECRET` | *(generated)* | Encryption key for stored API keys and passwords. When empty, a random key is created in `data/.instance-secret`. **If you change it later, stored keys can no longer be read.** |
 | `PLEX_CLIENT_ID` | *(generated)* | Unique `X-Plex-Client-Identifier` for the installation. Generated as a UUID when empty. |
@@ -438,7 +442,7 @@ Data from older versions is upgraded automatically at start-up.
 
 ## First-time setup
 
-1. **Open the portal** at `http://<server-ip>:3000` (or your domain). A new installation is in English. Pick a language in the drop-down on the front page; it becomes the system language when the administrator account is created.
+1. **Open the portal** at `http://<server-ip>:3000` (or your domain). A new installation uses the language chosen in the install script (set with `GUIDERR_LANGUAGE`, English when it is not set). You can pick another language in the drop-down on the front page; it becomes the system language when the administrator account is created.
 2. **Sign in with Plex.** Click **Sign in with Plex** and approve in the window that opens. The **first** account to sign in becomes the administrator, with unlimited quota and full access.
 3. **Choose your Plex server.** Go to **Admin → Integrations**. Under *Plex Media Server* you see the servers on your account. Pick an address (`[Local LAN]`, `[Remote]` or `[Relay]`) and click **Use this one**, or enter the URL (e.g. `http://plex:32400`) and `X-Plex-Token` yourself.
 4. **Add your TMDB key.** Create a free account at [themoviedb.org](https://www.themoviedb.org/signup) and get a key under *Settings → API*. Both the short *API Key* and the long *API Read Access Token* work. Paste it under **TMDB**, click **Test connection** and tick **Enabled**.
@@ -749,7 +753,7 @@ npm run dev
 
 > The development server and production use the same `data/` folder when run from the same directory. Delete `data/` before testing a clean production installation locally.
 
-**Translations** live in `src/i18n/` (the app and admin panel), `server/i18n.ts` (messages from the server) and `src/utils/emailTemplate.ts` (e-mail templates and macros). A new language needs an entry in each of them.
+**Translations** live in `src/i18n/` (the app and admin panel; the list of languages is in `src/i18n/languages.ts`), `server/i18n.ts` (messages from the server), `src/utils/emailTemplate.ts` (e-mail templates and macros) and the message catalogue in `install.sh`. A new language needs an entry in each of them, and a TMDB language and region in `server/tmdb.ts`.
 
 Contributions are welcome. Open an issue first for larger changes, and open pull requests against `main`.
 

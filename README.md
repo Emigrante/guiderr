@@ -20,7 +20,7 @@
 
 Guiderr is a self-hosted web app that sits next to **Plex**, **Sonarr** and **Radarr**. Its front page is a guide to what is arriving on your server over the coming days: new episodes, premieres, finales and digital movie releases. Your users sign in with their Plex account, browse popular titles that are not on the server yet, and send a wish. You approve it, and it goes straight into Sonarr or Radarr.
 
-It runs as a single Docker container, needs no database, and is available in **English, Norwegian, Swedish, Danish and Finnish**.
+It runs as a single Docker container, needs no database, and is available in **13 languages**: English (UK and US), Danish, German, Spanish, French, Italian, Dutch, Norwegian, Polish, Portuguese (Brazil), Finnish and Swedish.
 
 > **Public beta.** Guiderr is in daily use, but expect rough edges. Bug reports and ideas are welcome under [Issues](https://github.com/Emigrante/guiderr/issues).
 
@@ -36,7 +36,7 @@ It runs as a single Docker container, needs no database, and is available in **E
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/wishes.jpg" alt="User wishes waiting for approval, with a badge in the menu"><br><sub><b>User wishes.</b> Other users' wishes on their own page, with a badge counting those waiting. Approved titles go straight to Sonarr or Radarr.</sub></td>
-    <td width="50%"><img src="docs/images/language.jpg" alt="Language menu with English, Norwegian, Swedish, Danish and Finnish"><br><sub><b>Five languages.</b> Each user picks their own; the administrator sets the system default.</sub></td>
+    <td width="50%"><img src="docs/images/language.jpg" alt="Language menu"><br><sub><b>13 languages.</b> Each user picks their own; the administrator sets the system default.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/admin.jpg" alt="Admin panel with Plex and TMDB settings"><br><sub><b>Admin panel.</b> Connect Plex, TMDB, Sonarr and Radarr, and test before saving.</sub></td>
@@ -68,7 +68,7 @@ It runs as a single Docker container, needs no database, and is available in **E
 - **Coming from Overseerr, Jellyseerr or Seerr?** Import your users and their earlier requests from the admin panel, everyone at once or user by user, so they can see what they have wished for. Imported requests keep their status and do not count towards the quota.
 
 **Notifications**
-- E-mail through Gmail or any SMTP server, with editable templates in five languages. Macros include the title's poster (`<cover>`), your logo, seasons, the reason a wish was declined or regretted, the administrator's answer, and when the next episode airs.
+- E-mail through Gmail or any SMTP server, with editable templates in every language. Macros include the title's poster (`<cover>`), your logo, seasons, the reason a wish was declined or regretted, the administrator's answer, and when the next episode airs.
 - In-app notifications, push through ntfy / UnifiedPush, and webhooks from Sonarr, Radarr and Plex.
 
 **Your server, your look**

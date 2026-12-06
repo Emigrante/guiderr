@@ -1,4 +1,5 @@
-export type LanguageCode = 'no' | 'sv' | 'da' | 'fi' | 'en';
+/** UI language. 'en' is English (UK); 'pt' is Portuguese (Brazil). The list is in src/i18n/languages.ts. */
+export type LanguageCode = 'en' | 'en-US' | 'no' | 'sv' | 'da' | 'fi' | 'de' | 'fr' | 'es' | 'it' | 'pt' | 'nl' | 'pl';
 
 export type UserRole = 'admin' | 'user';
 

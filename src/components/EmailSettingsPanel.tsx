@@ -10,6 +10,7 @@ import {
   defaultEmailTemplates,
   emailEventLabel,
   emailEventRecipient,
+  macroDescription,
   macroName,
   renderTemplate,
   sampleMacroValues,
@@ -450,7 +451,7 @@ export const EmailSettingsPanel: React.FC<EmailSettingsPanelProps> = ({
                   <span className="font-mono text-xs" style={{ color: 'var(--brand-primary)' }}>
                     &lt;{name}&gt;
                   </span>
-                  <span className="block text-[11px] text-slate-400 leading-snug">{m.description[language]}</span>
+                  <span className="block text-[11px] text-slate-400 leading-snug">{macroDescription(m, language)}</span>
                 </button>
               );
             })}

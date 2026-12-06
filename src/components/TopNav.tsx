@@ -49,7 +49,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const activeLang = SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES[0];
+  const activeLang = SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES.find((l) => l.code === 'en')!;
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -150,7 +150,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               <span>{activeLang.shortLabel}</span>
             </button>
             {langOpen && (
-              <div className="absolute right-0 mt-2 w-56 rounded-xl border border-white/[0.1] bg-[#131924] py-1.5 shadow-2xl z-50">
+              <div className="absolute right-0 mt-2 w-56 max-h-[70vh] overflow-y-auto rounded-xl border border-white/[0.1] bg-[#131924] py-1.5 shadow-2xl z-50">
                 <button
                   type="button"
                   onClick={() => {
