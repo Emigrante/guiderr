@@ -9,6 +9,7 @@ import type {
   IntegrationsPublicView,
   LanguageCode,
   MediaRequest,
+  MediaServerType,
   OperationalLog,
   EmailEvent,
   EmailTemplate,
@@ -19,6 +20,7 @@ import type {
 } from '../src/types.ts';
 import { EMAIL_EVENT_IDS, defaultEmailTemplates, isDefaultTemplate, withCover } from '../src/utils/emailTemplate.ts';
 import { LANGUAGE_CODES, parseLanguage } from '../src/i18n/languages.ts';
+import { isMediaServerType } from '../src/utils/mediaServer.ts';
 import { decryptSecret, encryptSecret, generateToken, maskSecret } from './crypto.ts';
 
 export const VALID_LANGS: LanguageCode[] = LANGUAGE_CODES;
@@ -56,7 +58,10 @@ export interface StoredEmailSettings {
 }
 
 export interface StoredDatabase {
-  ownerPlexId: string | null;
+  /** serverUserId of the person who set up the installation. */
+  ownerUserId: string | null;
+  /** Plex, Jellyfin or Emby: chosen by the first admin, the same for everyone after that. */
+  mediaServer: MediaServerType | null;
   email: StoredEmailSettings;
   discoveredPlexServers: StoredPlexServer[];
   users: UserAccount[];
@@ -64,6 +69,9 @@ export interface StoredDatabase {
   settings: SystemSettings;
   integrations: {
     plex: StoredIntegrationEndpoint;
+    /** Jellyfin and Emby: url, an API key (or the setting-up admin's token), extra.serverName and extra.serverId. */
+    jellyfin: StoredIntegrationEndpoint;
+    emby: StoredIntegrationEndpoint;
     tmdb: StoredIntegrationEndpoint;
     trakt: StoredIntegrationEndpoint;
     sonarr: StoredIntegrationEndpoint;
@@ -172,12 +180,12 @@ function createSeedStore(): StoredDatabase {
   const defaultUsers: UserAccount[] = [
     {
       id: 'usr-admin',
-      plexId: 'plex-1001',
+      serverUserId: 'plex-1001',
       username: 'henrik_admin',
       email: 'admin@guiderr.local',
       avatarInitials: 'HA',
       role: 'admin',
-      hasPlexServerAccess: true,
+      hasServerAccess: true,
       language: null,
       movieQuota: { ...UNLIMITED_QUOTA },
       tvQuota: { ...UNLIMITED_QUOTA },
@@ -188,12 +196,12 @@ function createSeedStore(): StoredDatabase {
     },
     {
       id: 'usr-standard',
-      plexId: 'plex-2042',
+      serverUserId: 'plex-2042',
       username: 'astrid_plex',
       email: 'astrid@guiderr.local',
       avatarInitials: 'AP',
       role: 'user',
-      hasPlexServerAccess: true,
+      hasServerAccess: true,
       language: null,
       movieQuota: { ...DEFAULT_SETTINGS.defaultMovieQuota },
       tvQuota: { ...DEFAULT_SETTINGS.defaultTvQuota },
@@ -241,7 +249,8 @@ function createSeedStore(): StoredDatabase {
   ];
 
   return {
-    ownerPlexId: null,
+    ownerUserId: null,
+    mediaServer: null,
     email: defaultEmailSettings(),
     discoveredPlexServers: [],
     users: defaultUsers,
@@ -265,6 +274,8 @@ function createSeedStore(): StoredDatabase {
         machineIdentifier: '',
         clientId: process.env.PLEX_CLIENT_ID || crypto.randomUUID(),
       }),
+      jellyfin: emptyEndpoint({ serverName: '', serverId: '' }),
+      emby: emptyEndpoint({ serverName: '', serverId: '' }),
       tmdb: emptyEndpoint(),
       trakt: emptyEndpoint(),
       sonarr: emptyEndpoint(),
@@ -307,7 +318,7 @@ function createCleanProductionStore(): StoredDatabase {
       id: 'log-init',
       level: 'info',
       source: 'system',
-      message: 'Guiderr initialized — ready for first Plex administrator sign-in.',
+      message: 'Guiderr initialized — ready for the first administrator to sign in.',
       createdAt: new Date().toISOString(),
     },
   ];
@@ -322,9 +333,13 @@ function migrateStore(raw: Record<string, unknown>): StoredDatabase {
   const db = raw as unknown as StoredDatabase & {
     media?: Array<{ id: string; tmdbId?: number; tvdbId?: number }>;
     integrations: StoredDatabase['integrations'] & { overseerr?: StoredIntegrationEndpoint };
+    ownerPlexId?: string | null;
   };
 
-  if (db.ownerPlexId === undefined) db.ownerPlexId = null;
+  // Before 2.0 Guiderr only knew Plex: the owner and the users had Plex ids.
+  if (db.ownerUserId === undefined) db.ownerUserId = db.ownerPlexId ?? null;
+  delete db.ownerPlexId;
+  if (!isMediaServerType(db.mediaServer)) db.mediaServer = db.ownerUserId ? 'plex' : null;
   if (!Array.isArray(db.discoveredPlexServers)) db.discoveredPlexServers = [];
   if (!Array.isArray(db.requests)) db.requests = [];
   if (!Array.isArray(db.notifications)) db.notifications = [];
@@ -360,6 +375,9 @@ function migrateStore(raw: Record<string, unknown>): StoredDatabase {
   syncDefaultEmailTemplates(db);
 
   // Integrations: add new endpoints, drop Overseerr (requests now go straight to Sonarr/Radarr).
+  for (const key of ['jellyfin', 'emby'] as const) {
+    if (!db.integrations[key]) db.integrations[key] = emptyEndpoint({ serverName: '', serverId: '' });
+  }
   for (const key of ['tmdb', 'trakt', 'sonarr', 'sonarr4k', 'radarr', 'radarr4k'] as const) {
     if (!db.integrations[key]) db.integrations[key] = emptyEndpoint();
     // Older versions stored a Norwegian placeholder; the panel now shows its own text.
@@ -377,12 +395,17 @@ function migrateStore(raw: Record<string, unknown>): StoredDatabase {
 
   // Users: languages that are no longer offered fall back to the system language.
   for (const u of db.users) {
+    const old = u as UserAccount & { plexId?: string; hasPlexServerAccess?: boolean };
+    if (old.serverUserId === undefined) old.serverUserId = old.plexId || '';
+    if (old.hasServerAccess === undefined) old.hasServerAccess = old.hasPlexServerAccess ?? true;
+    delete old.plexId;
+    delete old.hasPlexServerAccess;
     if (u.language && !VALID_LANGS.includes(u.language)) u.language = null;
     if (u.language === undefined) u.language = null;
     // Quotas used to be plain numbers with no period.
     const legacy = u as UserAccount & { movieQuotaLimit?: number; tvQuotaLimit?: number };
     // The owner of the instance gets unlimited wishes, as new owners do.
-    const isOwner = Boolean(db.ownerPlexId) && u.plexId === db.ownerPlexId;
+    const isOwner = Boolean(db.ownerUserId) && u.serverUserId === db.ownerUserId;
     if (!u.movieQuota) u.movieQuota = isOwner ? { ...UNLIMITED_QUOTA } : toQuota(legacy.movieQuotaLimit, db.settings.defaultMovieQuota);
     if (!u.tvQuota) u.tvQuota = isOwner ? { ...UNLIMITED_QUOTA } : toQuota(legacy.tvQuotaLimit, db.settings.defaultTvQuota);
     if (!u.permissions) u.permissions = { ...(u.role === 'admin' ? ALL_PERMISSIONS : db.settings.defaultPermissions) };
@@ -477,7 +500,8 @@ export function resetStoreToFreshSetup(): StoredDatabase {
   fresh.requests = [];
   fresh.notifications = [];
   fresh.sessions = {};
-  fresh.ownerPlexId = null;
+  fresh.ownerUserId = null;
+  fresh.mediaServer = null;
   fresh.discoveredPlexServers = [];
   saveStore(fresh);
   return fresh;
@@ -502,6 +526,8 @@ export function toPublicIntegrations(db: StoredDatabase): IntegrationsPublicView
 
   return {
     plex: mapEndpoint(db.integrations.plex),
+    jellyfin: mapEndpoint(db.integrations.jellyfin),
+    emby: mapEndpoint(db.integrations.emby),
     tmdb: mapEndpoint(db.integrations.tmdb),
     trakt: mapEndpoint(db.integrations.trakt),
     sonarr: mapEndpoint(db.integrations.sonarr),

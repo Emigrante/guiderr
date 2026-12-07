@@ -64,7 +64,7 @@ export const SeerrImportPanel: React.FC<{
       setUsers(data.users);
       setFoundAt(data.address && hostOf(data.address) !== hostOf(url) ? data.address : null);
       // Plex users that still have something to import are chosen from the start.
-      setSelected(new Set(data.users.filter((u) => u.plexUser && u.importedCount < u.requestCount).map((u) => u.seerrId)));
+      setSelected(new Set(data.users.filter((u) => u.serverUser && u.importedCount < u.requestCount).map((u) => u.seerrId)));
     } catch (err) {
       setUsers(null);
       setFoundAt(null);
@@ -96,7 +96,7 @@ export const SeerrImportPanel: React.FC<{
     }
   };
 
-  const selectable = (users || []).filter((u) => u.plexUser);
+  const selectable = (users || []).filter((u) => u.serverUser);
   const allSelected = selectable.length > 0 && selectable.every((u) => selected.has(u.seerrId));
   const toggle = (id: number) =>
     setSelected((prev) => {
@@ -190,11 +190,11 @@ export const SeerrImportPanel: React.FC<{
                 {users.map((u) => (
                   <label
                     key={u.seerrId}
-                    className={`flex items-center gap-3 px-3 py-2.5 ${u.plexUser ? 'cursor-pointer hover:bg-white/[0.03]' : 'opacity-50'}`}
+                    className={`flex items-center gap-3 px-3 py-2.5 ${u.serverUser ? 'cursor-pointer hover:bg-white/[0.03]' : 'opacity-50'}`}
                   >
                     <input
                       type="checkbox"
-                      disabled={!u.plexUser}
+                      disabled={!u.serverUser}
                       checked={selected.has(u.seerrId)}
                       onChange={() => toggle(u.seerrId)}
                       className="h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
@@ -211,8 +211,8 @@ export const SeerrImportPanel: React.FC<{
                         )}
                       </span>
                       <span className="text-slate-500">
-                        {!u.plexUser
-                          ? t.seerrNotPlex
+                        {!u.serverUser
+                          ? t.seerrNotServerUser
                           : u.existingUsername
                           ? fill(t.seerrExisting, { name: u.existingUsername })
                           : t.seerrNew}

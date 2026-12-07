@@ -273,7 +273,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                     <p className="text-sm font-semibold text-white">{currentUser.username}</p>
                     <p className="text-xs text-slate-400 truncate">{currentUser.email}</p>
                     <p className="mt-1 text-xs text-slate-300">
-                      {currentUser.role === 'admin' ? t.roleAdmin : t.roleUser} · {t.plexAccessGranted}
+                      {currentUser.role === 'admin' ? t.roleAdmin : t.roleUser} · {t.mediaAccessGranted}
                     </p>
                   </div>
                   <div className="space-y-1.5 text-xs text-slate-300 pb-2.5 mb-2 border-b border-white/[0.08] tabular-nums">
@@ -299,7 +299,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-200 hover:bg-white/[0.06] cursor-pointer"
                   >
                     <LogIn className="h-3.5 w-3.5" />
-                    <span>{t.plexAuthTitle}</span>
+                    <span>{t.mediaAuthTitle}</span>
                   </button>
                   <button
                     type="button"
@@ -326,7 +326,7 @@ export const TopNav: React.FC<TopNavProps> = ({
               }}
             >
               <LogIn className="h-3.5 w-3.5" />
-              <span>{t.signInPlex}</span>
+              <span>{t.signInMedia}</span>
             </button>
           )}
         </div>

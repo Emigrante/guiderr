@@ -42,7 +42,7 @@ function planLines(plan: RegretPlan, request: MediaRequest, t: TranslationDict):
   if (plan.action === 'deleteSeasons' && kept.length && users) {
     lines.push(fill(t.regretPlanKeptSeasons, { seasons: kept.join(', '), users }));
   }
-  lines.push(t.regretPlanPlex);
+  lines.push(t.regretPlanScan);
   return lines;
 }
 

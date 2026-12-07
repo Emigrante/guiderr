@@ -5,6 +5,7 @@ import path from 'node:path';
 import type {
   ArrServiceKey,
   BrandingConfig,
+  JellyfinLikeType,
   DiscoverResponse,
   EmailEvent,
   LanguageCode,
@@ -48,7 +49,7 @@ import {
   markRequestAvailable,
   notifyRegret,
   pollPlexAuthPin,
-  refreshPlexLibraries,
+  refreshMediaLibraries,
   refreshRequestStatuses,
   requestMediaId,
   runFullIntegrationSync,
@@ -72,12 +73,23 @@ import {
 import { discoverTitles, getDetails, isTmdbReady, searchTitles, seasonalThemeFor, streamingProviders } from './server/tmdb.ts';
 import { findGenre, findList } from './src/utils/discoverFilters.ts';
 import { isTraktReady } from './server/trakt.ts';
+import {
+  MediaServerError,
+  deviceId,
+  publicServerInfo,
+  quickConnectPoll,
+  quickConnectStart,
+  signIn,
+  signOut,
+  type MediaServerSignIn,
+} from './server/jellyfin.ts';
+import { isJellyfinLike, isMediaServerType, mediaServerName } from './src/utils/mediaServer.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 /** Address to listen on. 127.0.0.1 keeps the port closed to the network, e.g. behind a reverse proxy. */
 const HOST = process.env.HOST || '0.0.0.0';
 const IS_PROD = process.env.NODE_ENV === 'production';
-const SERVICES: ServiceKey[] = ['plex', 'tmdb', 'trakt', ...ARR_SERVICES];
+const SERVICES: ServiceKey[] = ['plex', 'jellyfin', 'emby', 'tmdb', 'trakt', ...ARR_SERVICES];
 const THEMES: SeasonalTheme[] = ['christmas', 'easter', 'halloween', 'valentine', 'summer'];
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -101,14 +113,17 @@ function getSessionUser(req: Request, db: StoredDatabase): UserAccount | null {
   if (!sid) return null;
   const session = db.sessions[sid];
   if (!session) return null;
-  return db.users.find((u) => u.id === session.userId) || null;
+  const user = db.users.find((u) => u.id === session.userId);
+  // The admin took away this user's access.
+  if (!user || (!user.hasServerAccess && user.serverUserId !== db.ownerUserId)) return null;
+  return user;
 }
 
 /** Logged-in user, or the demo admin in local development before anyone has claimed the instance. */
 function getEffectiveUser(req: Request, db: StoredDatabase): UserAccount | null {
   const user = getSessionUser(req, db);
   if (user) return user;
-  if (!IS_PROD && !db.ownerPlexId && req.header('x-logged-out') !== '1') {
+  if (!IS_PROD && !db.ownerUserId && req.header('x-logged-out') !== '1') {
     return db.users.find((u) => u.role === 'admin') || db.users[0] || null;
   }
   return null;
@@ -238,7 +253,8 @@ async function startServer() {
 
     res.json({
       currentUser: currentUser ? publicUser(db, currentUser) : null,
-      ownerClaimed: Boolean(db.ownerPlexId),
+      ownerClaimed: Boolean(db.ownerUserId),
+      mediaServer: db.mediaServer,
       discoveredPlexServers: isAdmin ? toPublicDiscoveredServers(db) : [],
       branding: db.branding,
       settings: db.settings,
@@ -284,10 +300,94 @@ async function startServer() {
     }
   });
 
-  // --- Plex PIN OAuth Flow ---
-  app.post('/api/auth/plex/pin', async (_req, res) => {
+  // --- Sign-in ---
+  // Each installation uses one media server: Plex (PIN sign-in on plex.tv) or Jellyfin/Emby (username and
+  // password, or Quick Connect, on the server itself). The first person to sign in becomes the owner and
+  // decides which one; after that, the others are refused with a message that names the right one.
+
+  interface ServerAccount {
+    serverUserId: string;
+    username: string;
+    email: string;
+  }
+
+  /**
+   * Signs in someone the media server has vouched for: finds or creates the Guiderr user and starts a session.
+   * firstClaim: the installation had no owner, and this person becomes it (the caller has set up the server).
+   */
+  function completeSignIn(req: Request, res: Response, db: StoredDatabase, account: ServerAccount, firstClaim: boolean, how: string): void {
+    if (firstClaim) {
+      db.ownerUserId = account.serverUserId;
+      // The language chosen on the first-visit page becomes the system language.
+      const chosenLang = String(req.query.lang || (req.body as { lang?: string } | undefined)?.lang || '') as LanguageCode;
+      if (VALID_LANGS.includes(chosenLang)) {
+        db.settings.defaultLanguage = chosenLang;
+        syncDefaultEmailTemplates(db);
+      }
+      appendLog(db, 'info', 'auth', `First administrator set up this ${mediaServerName(db.mediaServer)} installation: ${account.username} (${account.serverUserId}).`);
+    }
+    const isOwner = db.ownerUserId === account.serverUserId;
+
+    // Users imported from Seerr before they ever signed in may lack the server id; they are matched by name.
+    let user =
+      db.users.find((u) => u.serverUserId === account.serverUserId) ||
+      db.users.find((u) => !u.serverUserId && u.username.toLowerCase() === account.username.toLowerCase());
+    if (user && !user.hasServerAccess && !isOwner) {
+      appendLog(db, 'warn', 'auth', `Denied sign-in for ${account.username}: the admin has turned off their access.`);
+      saveStore(db);
+      res.status(403).json({ authenticated: false, code: 'no_server_access', error: msg(req, db, 'userNoServerAccess') });
+      return;
+    }
+    if (!user) {
+      const isAdminUser = isOwner || db.users.length === 0;
+      user = {
+        id: `usr-${Date.now()}`,
+        serverUserId: account.serverUserId,
+        username: account.username,
+        email: account.email,
+        avatarInitials: account.username.slice(0, 2).toUpperCase(),
+        role: isAdminUser ? 'admin' : 'user',
+        hasServerAccess: true,
+        language: null,
+        // The owner may wish for anything; everyone else starts with the defaults from the admin panel.
+        movieQuota: { ...(isAdminUser ? UNLIMITED_QUOTA : db.settings.defaultMovieQuota) },
+        tvQuota: { ...(isAdminUser ? UNLIMITED_QUOTA : db.settings.defaultTvQuota) },
+        permissions: { ...(isAdminUser ? ALL_PERMISSIONS : db.settings.defaultPermissions) },
+        movieQuotaUsed: 0,
+        tvQuotaUsed: 0,
+        lastLoginAt: new Date().toISOString(),
+      };
+      db.users.push(user);
+    } else {
+      user.serverUserId = account.serverUserId;
+      if (account.email && !user.email) user.email = account.email;
+      if (isOwner) {
+        user.role = 'admin';
+        user.hasServerAccess = true;
+      }
+      user.lastLoginAt = new Date().toISOString();
+    }
+
+    const sid = generateToken(24);
+    db.sessions[sid] = { userId: user.id, createdAt: new Date().toISOString() };
+    appendLog(db, 'info', 'auth', `${user.username} (${user.role}) signed in with ${how}.`);
+    saveStore(db);
+    setSessionCookie(res, sid);
+    res.json({ authenticated: true, sessionId: sid, user: publicUser(db, user), ownerClaimed: true });
+  }
+
+  /** Refuses a sign-in for the media server this installation does not use. */
+  function wrongMediaServer(req: Request, res: Response, db: StoredDatabase, attempted: string): boolean {
+    if (!db.mediaServer || db.mediaServer === attempted) return false;
+    res.status(409).json({ code: 'wrong_media_server', mediaServer: db.mediaServer, error: msg(req, db, 'wrongMediaServer') });
+    return true;
+  }
+
+  // Plex: PIN sign-in on plex.tv.
+  app.post('/api/auth/plex/pin', async (req, res) => {
+    const db = loadStore();
+    if (wrongMediaServer(req, res, db, 'plex')) return;
     try {
-      const db = loadStore();
       const pin = await createPlexAuthPin(db);
       res.json(pin);
     } catch (err) {
@@ -304,6 +404,7 @@ async function startServer() {
       return;
     }
     const db = loadStore();
+    if (wrongMediaServer(req, res, db, 'plex')) return;
     try {
       const result = await pollPlexAuthPin(pinId, db);
       if (!result.authenticated || !result.user) {
@@ -311,10 +412,10 @@ async function startServer() {
         return;
       }
 
-      const isFirstOwnerClaim = !db.ownerPlexId;
-      const isOwner = db.ownerPlexId === result.user.plexId;
+      const firstClaim = !db.ownerUserId;
+      const isOwner = db.ownerUserId === result.user.serverUserId;
 
-      if (!isFirstOwnerClaim && !isOwner && !result.user.hasServerAccess) {
+      if (!firstClaim && !isOwner && !result.user.hasServerAccess) {
         appendLog(db, 'warn', 'auth', `Denied Plex login for ${result.user.username} (no server access).`);
         saveStore(db);
         res.status(403).json({
@@ -325,14 +426,8 @@ async function startServer() {
         return;
       }
 
-      if (isFirstOwnerClaim) {
-        db.ownerPlexId = result.user.plexId;
-        // The language chosen on the first-visit page becomes the system language.
-        const chosenLang = String(req.query.lang || '') as LanguageCode;
-        if (VALID_LANGS.includes(chosenLang)) {
-          db.settings.defaultLanguage = chosenLang;
-          syncDefaultEmailTemplates(db);
-        }
+      if (firstClaim) {
+        db.mediaServer = 'plex';
         db.discoveredPlexServers = result.discoveredServers || [];
         // Auto-populate the admin's first owned Plex server if none is configured yet
         if (!db.integrations.plex.secretEncrypted && db.discoveredPlexServers.length > 0) {
@@ -351,64 +446,176 @@ async function startServer() {
             db.integrations.plex.secretEncrypted = preferred.accessTokenEncrypted;
           }
         }
-        appendLog(
-          db,
-          'info',
-          'auth',
-          `First Plex admin claimed this instance: ${result.user.username} (${result.user.plexId}).`
-        );
       } else if (isOwner) {
         db.discoveredPlexServers = result.discoveredServers || [];
       }
 
-      let user = db.users.find(
-        (u) =>
-          u.plexId === result.user!.plexId || u.username.toLowerCase() === result.user!.username.toLowerCase()
-      );
-      if (!user) {
-        const isAdminUser = isFirstOwnerClaim || isOwner || db.users.length === 0;
-        user = {
-          id: `usr-${Date.now()}`,
-          plexId: result.user.plexId,
-          username: result.user.username,
-          email: result.user.email,
-          avatarInitials: result.user.username.slice(0, 2).toUpperCase(),
-          role: isAdminUser ? 'admin' : 'user',
-          hasPlexServerAccess: true,
-          language: null,
-          // The owner may wish for anything; everyone else starts with the defaults from the admin panel.
-          movieQuota: { ...(isAdminUser ? UNLIMITED_QUOTA : db.settings.defaultMovieQuota) },
-          tvQuota: { ...(isAdminUser ? UNLIMITED_QUOTA : db.settings.defaultTvQuota) },
-          permissions: { ...(isAdminUser ? ALL_PERMISSIONS : db.settings.defaultPermissions) },
-          movieQuotaUsed: 0,
-          tvQuotaUsed: 0,
-          lastLoginAt: new Date().toISOString(),
-        };
-        db.users.push(user);
-      } else {
-        user.plexId = result.user.plexId;
-        if (isFirstOwnerClaim || isOwner) {
-          user.role = 'admin';
-        }
-        user.hasPlexServerAccess = true;
-        user.lastLoginAt = new Date().toISOString();
-      }
-
-      const sid = generateToken(24);
-      db.sessions[sid] = { userId: user.id, createdAt: new Date().toISOString() };
-      appendLog(db, 'info', 'auth', `Plex user ${user.username} (${user.role}) authenticated via Plex OAuth.`);
-      saveStore(db);
-
-      setSessionCookie(res, sid);
-      res.json({ authenticated: true, sessionId: sid, user: publicUser(db, user), ownerClaimed: true });
+      completeSignIn(req, res, db, result.user, firstClaim, 'Plex');
     } catch (err) {
       res.status(502).json({ error: err instanceof Error ? err.message : 'Plex auth poll error' });
     }
   });
 
+  // Jellyfin and Emby: username and password (both), or Quick Connect (Jellyfin), on the server itself.
+
+  /**
+   * Which server a Jellyfin/Emby sign-in goes to: the installation's own, or, before anyone has set it up,
+   * the one the first admin names. Answers the request and returns null when that is not possible.
+   */
+  function jellyfinTarget(
+    req: Request,
+    res: Response,
+    db: StoredDatabase
+  ): { type: JellyfinLikeType; url: string; firstClaim: boolean } | null {
+    const body = (req.body || {}) as { type?: string; url?: string };
+    if (db.ownerUserId) {
+      const type = db.mediaServer;
+      if (!isJellyfinLike(type)) {
+        wrongMediaServer(req, res, db, String(body.type || 'jellyfin'));
+        return null;
+      }
+      return { type, url: db.integrations[type].url, firstClaim: false };
+    }
+    if (!isJellyfinLike(body.type)) {
+      res.status(400).json({ error: msg(req, db, 'invalidMediaServer') });
+      return null;
+    }
+    const url = String(body.url || '').trim();
+    if (!url) {
+      res.status(400).json({ code: 'url', error: msg(req, db, 'mediaUrlMissing', { media: mediaServerName(body.type) }) });
+      return null;
+    }
+    return { type: body.type, url: /^https?:\/\//i.test(url) ? url : `http://${url}`, firstClaim: true };
+  }
+
+  function sendMediaError(req: Request, res: Response, db: StoredDatabase, err: unknown): void {
+    if (err instanceof MediaServerError) {
+      const status = err.code === 'credentials' ? 401 : err.code === 'notAdmin' ? 403 : err.code === 'unreachable' ? 502 : 400;
+      res.status(status).json({ code: err.code, error: msg(req, db, err.key, err.vars) });
+      return;
+    }
+    res.status(502).json({ error: err instanceof Error ? err.message : msg(req, db, 'unknownError') });
+  }
+
+  /**
+   * After the server has said who someone is. The first admin's session becomes Guiderr's connection to the
+   * server (it was opened as the "server" device, so their later sign-ins do not end it); everyone else's
+   * session is closed again at once, since Guiderr only needed to know who they are.
+   */
+  async function finishJellyfinSignIn(
+    req: Request,
+    res: Response,
+    db: StoredDatabase,
+    target: { type: JellyfinLikeType; url: string; firstClaim: boolean },
+    account: MediaServerSignIn,
+    device: string
+  ): Promise<void> {
+    const media = mediaServerName(target.type);
+    if (target.firstClaim) {
+      if (db.ownerUserId) {
+        // Someone else finished setting up while this person was signing in.
+        await signOut(target.type, target.url, account.token, device);
+        res.status(409).json({ error: msg(req, db, 'wrongMediaServer') });
+        return;
+      }
+      if (!account.isAdmin) {
+        await signOut(target.type, target.url, account.token, device);
+        res.status(403).json({ code: 'notAdmin', error: msg(req, db, 'mediaNotServerAdmin', { media }) });
+        return;
+      }
+      const info = await publicServerInfo(target.type, target.url).catch(() => null);
+      const ep = db.integrations[target.type];
+      db.mediaServer = target.type;
+      ep.enabled = true;
+      ep.url = target.url;
+      ep.secretEncrypted = encryptSecret(account.token);
+      ep.extra.serverName = info?.name || media;
+      ep.extra.serverId = info?.id || account.serverId;
+      ep.lastTestedAt = new Date().toISOString();
+      ep.lastStatus = 'ok';
+      ep.lastMessage = sysMsg(db, 'connectedTo', { name: `${media} ${info?.version || ''}`.trim() });
+      db.branding.serverName = info?.name || media;
+      db.branding.updatedAt = new Date().toISOString();
+    } else {
+      await signOut(target.type, target.url, account.token, device);
+    }
+    completeSignIn(req, res, db, { serverUserId: account.serverUserId, username: account.username, email: '' }, target.firstClaim, media);
+  }
+
+  app.post('/api/auth/media/login', async (req, res) => {
+    const db = loadStore();
+    const target = jellyfinTarget(req, res, db);
+    if (!target) return;
+    const { username, password } = (req.body || {}) as { username?: string; password?: string };
+    if (!String(username || '').trim()) {
+      res.status(400).json({ code: 'username', error: msg(req, db, 'mediaUsernameMissing') });
+      return;
+    }
+    const device = deviceId(db, target.type, target.firstClaim ? 'server' : 'login');
+    try {
+      const account = await signIn(target.type, target.url, String(username).trim(), String(password || ''), device);
+      await finishJellyfinSignIn(req, res, db, target, account, device);
+    } catch (err) {
+      if (err instanceof MediaServerError && err.code === 'credentials') {
+        appendLog(db, 'warn', 'auth', `Failed ${mediaServerName(target.type)} sign-in for "${String(username).trim()}".`);
+        saveStore(db);
+      }
+      sendMediaError(req, res, db, err);
+    }
+  });
+
+  /** Quick Connect codes waiting for approval: secret → where and how the sign-in was started. */
+  const pendingQuickConnect = new Map<string, { target: { type: JellyfinLikeType; url: string; firstClaim: boolean }; device: string; startedAt: number }>();
+  const QUICK_CONNECT_TTL_MS = 10 * 60 * 1000;
+
+  app.post('/api/auth/media/quickconnect', async (req, res) => {
+    const db = loadStore();
+    const target = jellyfinTarget(req, res, db);
+    if (!target) return;
+    if (target.type !== 'jellyfin') {
+      res.status(400).json({ error: msg(req, db, 'quickConnectJellyfinOnly') });
+      return;
+    }
+    for (const [secret, p] of pendingQuickConnect) {
+      if (Date.now() - p.startedAt > QUICK_CONNECT_TTL_MS) pendingQuickConnect.delete(secret);
+    }
+    const device = deviceId(db, target.type, target.firstClaim ? 'server' : 'login');
+    try {
+      if (target.firstClaim) await publicServerInfo(target.type, target.url);
+      const { secret, code } = await quickConnectStart(target.url, device);
+      pendingQuickConnect.set(secret, { target, device, startedAt: Date.now() });
+      saveStore(db); // the device id
+      res.json({ secret, code });
+    } catch (err) {
+      sendMediaError(req, res, db, err);
+    }
+  });
+
+  app.get('/api/auth/media/quickconnect/:secret', async (req, res) => {
+    const db = loadStore();
+    const pending = pendingQuickConnect.get(req.params.secret);
+    if (!pending || Date.now() - pending.startedAt > QUICK_CONNECT_TTL_MS) {
+      pendingQuickConnect.delete(req.params.secret);
+      res.status(404).json({ code: 'expired', error: msg(req, db, 'quickConnectExpired') });
+      return;
+    }
+    try {
+      const account = await quickConnectPoll(pending.target.url, req.params.secret, pending.device);
+      if (!account) {
+        res.json({ authenticated: false });
+        return;
+      }
+      pendingQuickConnect.delete(req.params.secret);
+      await finishJellyfinSignIn(req, res, db, pending.target, account, pending.device);
+    } catch (err) {
+      pendingQuickConnect.delete(req.params.secret);
+      sendMediaError(req, res, db, err);
+    }
+  });
+
   app.post('/api/auth/demo', (req, res) => {
     const db = loadStore();
-    if (IS_PROD || db.ownerPlexId) {
+    if (IS_PROD || db.ownerUserId) {
       res.status(403).json({ error: msg(req, db, 'demoDisabled') });
       return;
     }
@@ -426,7 +633,7 @@ async function startServer() {
       res.status(404).json({ error: msg(req, db, 'noUserFound') });
       return;
     }
-    if (!user.hasPlexServerAccess) {
+    if (!user.hasServerAccess) {
       res.status(403).json({ error: msg(req, db, 'userNoServerAccess') });
       return;
     }
@@ -846,13 +1053,16 @@ async function startServer() {
       if (typeof incoming.apiKey === 'string' && incoming.apiKey.trim() !== '') {
         target.secretEncrypted = encryptSecret(incoming.apiKey.trim());
       }
-      if (svc === 'plex') {
-        if (typeof incoming.serverName === 'string') {
-          const cleanName = incoming.serverName.trim() || 'Plex';
-          target.extra.serverName = cleanName;
+      // The name of the installation's own media server is also the name in the guide heading.
+      if (isMediaServerType(svc) && typeof incoming.serverName === 'string') {
+        const cleanName = incoming.serverName.trim() || mediaServerName(svc);
+        target.extra.serverName = cleanName;
+        if (svc === (db.mediaServer || 'plex')) {
           db.branding.serverName = cleanName;
           db.branding.updatedAt = new Date().toISOString();
         }
+      }
+      if (svc === 'plex') {
         if (typeof incoming.machineIdentifier === 'string') target.extra.machineIdentifier = incoming.machineIdentifier;
         if (typeof incoming.clientId === 'string' && incoming.clientId.trim() !== '') {
           target.extra.clientId = incoming.clientId.trim();
@@ -1008,7 +1218,7 @@ async function startServer() {
 
   app.post('/api/admin/setup/reset', (req, res) => {
     const db = loadStore();
-    if (db.ownerPlexId && !requireAdmin(req, res, db)) return;
+    if (db.ownerUserId && !requireAdmin(req, res, db)) return;
     resetStoreToFreshSetup();
     clearCache();
     res.clearCookie('guiderr_sid');
@@ -1041,7 +1251,11 @@ async function startServer() {
     const { db: testDb, unsaved } = withFormValues(db, service, req.body);
     const result = await testServiceConnection(service, testDb);
     const logSource =
-      service === 'plex' || service === 'tmdb' || service === 'trakt' ? service : service.startsWith('sonarr') ? 'sonarr' : 'radarr';
+      isMediaServerType(service) || service === 'tmdb' || service === 'trakt'
+        ? service
+        : service.startsWith('sonarr')
+          ? 'sonarr'
+          : 'radarr';
     appendLog(
       db,
       result.ok ? 'info' : 'warn',
@@ -1074,10 +1288,11 @@ async function startServer() {
     const db = loadStore();
     if (!requireAdmin(req, res, db)) return;
     const incoming = req.body as Partial<BrandingConfig>;
+    const media = db.mediaServer || 'plex';
     const cleanServerName =
       typeof incoming.serverName === 'string'
-        ? incoming.serverName.trim() || 'Plex'
-        : db.branding.serverName || String(db.integrations.plex.extra.serverName || 'Plex');
+        ? incoming.serverName.trim() || mediaServerName(media)
+        : db.branding.serverName || String(db.integrations[media].extra.serverName || mediaServerName(media));
 
     // Images: undefined = keep, null = remove, otherwise a data URL of an allowed image type.
     const image = (
@@ -1116,7 +1331,7 @@ async function startServer() {
       return;
     }
 
-    db.integrations.plex.extra.serverName = cleanServerName;
+    db.integrations[media].extra.serverName = cleanServerName;
     db.branding = {
       appName: incoming.appName?.trim() || db.branding.appName,
       serverName: cleanServerName,
@@ -1248,7 +1463,7 @@ async function startServer() {
         return;
       }
       const deleted = plan.inArr && plan.action !== 'keep';
-      if (deleted) void refreshPlexLibraries(db, wish.mediaType);
+      if (deleted) void refreshMediaLibraries(db, wish.mediaType);
       if (plan.action === 'deleteTitle') wish.arrId = undefined;
       regret.status = 'approved';
       wish.status = 'removed';
@@ -1374,7 +1589,13 @@ async function startServer() {
     }
     const body = req.body as Partial<UserAccount>;
     if (body.role === 'admin' || body.role === 'user') target.role = body.role;
-    if (typeof body.hasPlexServerAccess === 'boolean') target.hasPlexServerAccess = body.hasPlexServerAccess;
+    // The owner can not be shut out; anyone else is signed out at once.
+    if (typeof body.hasServerAccess === 'boolean' && target.serverUserId !== db.ownerUserId) {
+      target.hasServerAccess = body.hasServerAccess;
+      if (!target.hasServerAccess) {
+        for (const [sid, s] of Object.entries(db.sessions)) if (s.userId === target.id) delete db.sessions[sid];
+      }
+    }
     if (body.movieQuota) target.movieQuota = mergeQuota(target.movieQuota, body.movieQuota);
     if (body.tvQuota) target.tvQuota = mergeQuota(target.tvQuota, body.tvQuota);
     if (body.permissions) target.permissions = mergePermissions(target.permissions, body.permissions);
@@ -1525,7 +1746,7 @@ async function startServer() {
             ...example,
             logo: logo ? example.logo : '',
             cover: coverUrl ? example.cover : '',
-            server_name: db.branding.serverName || 'Plex',
+            server_name: db.branding.serverName || mediaServerName(db.mediaServer),
             app_name: db.branding.appName,
             link: effective.publicUrl || example.link,
           };
@@ -1549,11 +1770,11 @@ async function startServer() {
     }
   });
 
-  // --- Webhook receivers (Sonarr, Radarr, Plex) ---
+  // --- Webhook receivers (Sonarr, Radarr; the media servers' are only logged) ---
   app.post('/api/webhooks/:source', (req, res) => {
     const db = loadStore();
-    const source = req.params.source as 'sonarr' | 'radarr' | 'plex';
-    if (!['sonarr', 'radarr', 'plex'].includes(source)) {
+    const source = req.params.source as 'sonarr' | 'radarr' | 'plex' | 'jellyfin' | 'emby';
+    if (!['sonarr', 'radarr', 'plex', 'jellyfin', 'emby'].includes(source)) {
       res.status(400).json({ error: msg(req, db, 'unknownWebhook') });
       return;
     }
@@ -1567,10 +1788,13 @@ async function startServer() {
 
     const payload = (req.body || {}) as {
       eventType?: string;
+      /** Jellyfin's webhook plugin and Emby. */
+      NotificationType?: string;
+      Event?: string;
       movie?: { tmdbId?: number; title?: string };
       series?: { tvdbId?: number; tmdbId?: number; title?: string };
     };
-    const event = String(payload.eventType || 'unknown');
+    const event = String(payload.eventType || payload.NotificationType || payload.Event || 'unknown');
 
     // New downloads change what the guide and "already on server" checks should show.
     clearCache('arr:');
@@ -1600,7 +1824,7 @@ async function startServer() {
       }
     }
     const title = payload.movie?.title || payload.series?.title || '';
-    appendLog(db, 'info', source === 'plex' ? 'plex' : source, `Webhook ${source} (${event})${title ? ` for "${title}"` : ''}.`);
+    appendLog(db, 'info', source, `Webhook ${source} (${event})${title ? ` for "${title}"` : ''}.`);
     saveStore(db);
 
     // Series are complete only when all requested seasons are in, so check Sonarr after imports.
