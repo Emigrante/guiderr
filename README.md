@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>A TV and movie guide and request portal for your Plex server.</strong><br>
+  <strong>A TV and movie guide and request portal for your Plex, Jellyfin or Emby server.</strong><br>
   See what is coming to your server, and let your users wish for what is missing.
 </p>
 
@@ -13,16 +13,15 @@
   <a href="https://github.com/Emigrante/guiderr/pkgs/container/guiderr"><img src="https://img.shields.io/badge/ghcr.io-emigrante%2Fguiderr-2496ED?logo=docker&logoColor=white" alt="Docker image on ghcr.io"></a>
   <img src="https://img.shields.io/badge/platform-amd64-555" alt="amd64">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Emigrante/guiderr" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/status-beta-orange" alt="Beta">
 </p>
 
 ---
 
-Guiderr is a self-hosted web app that sits next to **Plex**, **Sonarr** and **Radarr**. Its front page is a guide to what is arriving on your server over the coming days: new episodes, premieres, finales and digital movie releases. Your users sign in with their Plex account, browse popular titles that are not on the server yet, and send a wish. You approve it, and it goes straight into Sonarr or Radarr.
+Guiderr is a self-hosted web app that sits next to **Plex**, **Jellyfin** or **Emby**, and **Sonarr** and **Radarr**. Its front page is a guide to what is arriving on your server over the coming days: new episodes, premieres, finales and digital movie releases. Your users sign in with their account on your media server, browse popular titles that are not on the server yet, and send a wish. You approve it, and it goes straight into Sonarr or Radarr.
 
 It runs as a single Docker container, needs no database, and is available in **13 languages**: English (UK and US), Danish, German, Spanish, French, Italian, Dutch, Norwegian, Polish, Portuguese (Brazil), Finnish and Swedish.
 
-> **Public beta.** Guiderr is in daily use, but expect rough edges. Bug reports and ideas are welcome under [Issues](https://github.com/Emigrante/guiderr/issues).
+> Bug reports and ideas are welcome under [Issues](https://github.com/Emigrante/guiderr/issues).
 
 <p align="center">
   <img src="docs/images/guide.jpg" alt="The guide: what is arriving on the server today, with premieres, finales and availability" width="900">
@@ -39,7 +38,7 @@ It runs as a single Docker container, needs no database, and is available in **1
     <td width="50%"><img src="docs/images/language.jpg" alt="Language menu"><br><sub><b>13 languages.</b> Each user picks their own; the administrator sets the system default.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/admin.jpg" alt="Admin panel with Plex and TMDB settings"><br><sub><b>Admin panel.</b> Connect Plex, TMDB, Sonarr and Radarr, and test before saving.</sub></td>
+    <td width="50%"><img src="docs/images/admin.jpg" alt="Admin panel with Plex and TMDB settings"><br><sub><b>Admin panel.</b> Connect the media server, TMDB, Sonarr and Radarr, and test before saving.</sub></td>
     <td width="50%"><img src="docs/images/branding.jpg" alt="Logo and colour palette settings"><br><sub><b>Your own look.</b> Upload a logo and the colour palette follows it.</sub></td>
   </tr>
   <tr>
@@ -62,24 +61,24 @@ It runs as a single Docker container, needs no database, and is available in **1
 - Other users' wishes have their own **User wishes** page for the administrator, with a badge counting those waiting.
 - Click a wish to see the title (poster, overview, genres, rating, who wished for it) and, for series, which seasons were wished for, which were not and which are already on the server. Approve right there with folder (showing free space), quality profile and tags, and add or leave out seasons; the title is added to Sonarr or Radarr and searched for. A title that is already there keeps its folder and gets the profile you choose. Only the wished seasons are monitored in Sonarr, and Guiderr checks afterwards that they really are, so they are downloaded. The wish turns *Available* by itself when the download is done.
 - **Decline with a reason:** when you decline a wish you can write why (optional). The user sees it on the wish, in an in-app notification and in the e-mail.
-- **Regret a wish:** users can regret a wish they got and ask for it to be deleted, with an optional reason. The administrator is told, sees exactly what would be deleted, and chooses **Delete** or **Keep**, with an optional answer. Delete removes the movie, or the wished seasons of a series, with their files from Sonarr/Radarr, and Plex scans the library afterwards. What other users have wished for is kept. The user gets the decision by e-mail and in the app.
+- **Regret a wish:** users can regret a wish they got and ask for it to be deleted, with an optional reason. The administrator is told, sees exactly what would be deleted, and chooses **Delete** or **Keep**, with an optional answer. Delete removes the movie, or the wished seasons of a series, with their files from Sonarr/Radarr, and the media server scans the library afterwards. What other users have wished for is kept. The user gets the decision by e-mail and in the app.
 - **Repair seasons in Sonarr:** finds wished series where a wished season is not marked for download (left behind by versions before 1.5.0) and marks it and searches for it with one click, under **Admin → Integrations**.
 - Quotas per user (per day, week, month or year, or unlimited) and per-user permissions for movies, series and 4K.
 - **Coming from Overseerr, Jellyseerr or Seerr?** Import your users and their earlier requests from the admin panel, everyone at once or user by user, so they can see what they have wished for. Imported requests keep their status and do not count towards the quota.
 
 **Notifications**
 - E-mail through Gmail or any SMTP server, with editable templates in every language. Macros include the title's poster (`<cover>`), your logo, seasons, the reason a wish was declined or regretted, the administrator's answer, and when the next episode airs.
-- In-app notifications, push through ntfy / UnifiedPush, and webhooks from Sonarr, Radarr and Plex.
+- In-app notifications, push through ntfy / UnifiedPush, and webhooks from Sonarr, Radarr, Plex, Jellyfin and Emby.
 
 **Your server, your look**
-- Sign-in with Plex (PIN OAuth). The first account to sign in becomes the administrator.
+- One media server per installation, chosen when setting up: **Plex** (sign-in through plex.tv), **Jellyfin** (username and password, or Quick Connect) or **Emby** (username and password). The first account to sign in becomes the administrator; on Jellyfin and Emby it must be an administrator on the server.
 - Upload your own logo, and the colour palette follows it. Favicon, e-mail logo and a logo watermark too.
 - Titles are shown in each user's language where TMDB has a translation.
-- API keys, passwords and the Plex token are stored encrypted (AES-256-GCM).
+- API keys, passwords and media server tokens are stored encrypted (AES-256-GCM).
 
 ## Quick start
 
-You need a Linux server (or Docker on another system), a Plex server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID is optional.
+You need a Linux server (or Docker on another system), a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID is optional.
 
 ### Install script (Linux)
 
@@ -125,10 +124,10 @@ services:
 
 Open `http://<server-ip>:3000` (or your domain, if the install script set up a web server):
 
-1. Pick your language in the drop-down and **sign in with Plex**. The first account becomes the administrator.
-2. In **Admin → Integrations**, choose your Plex server, paste your TMDB key, and connect Sonarr and Radarr. Guiderr knows whether it runs in Docker: if a Sonarr/Radarr address does not reach it from there (such as `localhost` inside a container), it tries the Docker host and the usual container names, checks them with the API key and tells you where it found it. Optionally add a free Trakt Client ID for the *Most watched* and *Most downloaded* lists.
-3. Share the address with your users. Everyone with access to your Plex server can sign in.
-4. Used Seerr before? In **Admin → Plex Users → Import from Seerr**, enter the Seerr address (the one you open Seerr with, e.g. `http://192.168.1.10:5055`, not a login page in front of Seerr) and API key. Guiderr knows whether it runs in Docker: if the address does not reach Seerr from there (such as `localhost` inside a container), it tries the Docker host and the usual Seerr container names and tells you where it found Seerr. Then import the users you want and their request history. See [Moving from Seerr](docs/GUIDE.md#moving-from-seerr).
+1. Pick your language in the drop-down, **sign in** and choose your media server: Plex, Jellyfin or Emby. The first account becomes the administrator. For Jellyfin and Emby you also give the server's address (such as `http://192.168.1.10:8096`) and sign in with an administrator account on it.
+2. In **Admin → Integrations**, check the media server (for Plex, choose your server), paste your TMDB key, and connect Sonarr and Radarr. Guiderr knows whether it runs in Docker: if a Sonarr/Radarr address does not reach it from there (such as `localhost` inside a container), it tries the Docker host and the usual container names, checks them with the API key and tells you where it found it. Optionally add a free Trakt Client ID for the *Most watched* and *Most downloaded* lists.
+3. Share the address with your users. Everyone with an account on your media server can sign in.
+4. Used Seerr before? In **Admin → Plex Users** (Jellyfin Users, Emby Users) **→ Import from Seerr**, enter the Seerr address (the one you open Seerr with, e.g. `http://192.168.1.10:5055`, not a login page in front of Seerr) and API key. Guiderr knows whether it runs in Docker: if the address does not reach Seerr from there (such as `localhost` inside a container), it tries the Docker host and the usual Seerr container names and tells you where it found Seerr. Then import the users you want and their request history. See [Moving from Seerr](docs/GUIDE.md#moving-from-seerr).
 5. Added series with an earlier version and the wished seasons are unchecked in Sonarr? Run **Admin → Integrations → Repair seasons in Sonarr**. See [Repair seasons in Sonarr](docs/GUIDE.md#repair-seasons-in-sonarr).
 
 Running it on Portainer, Unraid or Synology, without Docker, or behind a reverse proxy is covered in the [documentation](docs/GUIDE.md#installation).
@@ -188,7 +187,7 @@ Open pull requests against `main`. Translations live in `src/i18n/`, `server/i18
 
 Metadata, posters and localized titles come from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Sonarr or Radarr.
+Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Jellyfin, Emby, Sonarr or Radarr.
 
 ## Support the Project
 

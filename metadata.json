@@ -1,5 +1,5 @@
 {
   "name": "Guiderr",
-  "description": "TV and movie guide and wish portal for Plex, Sonarr and Radarr with 13 languages, localized TMDB titles and logo-based theming.",
+  "description": "TV and movie guide and wish portal for Plex, Jellyfin or Emby, Sonarr and Radarr with 13 languages, localized TMDB titles and logo-based theming.",
   "requestFramePermissions": []
 }
