@@ -4,7 +4,8 @@
 
 <p align="center">
   <strong>A TV and movie guide and request portal for your Plex, Jellyfin or Emby server.</strong><br>
-  See what is coming to your server, and let your users wish for what is missing.
+  See what is coming to your server, and let your users wish for what is missing.<br>
+  <a href="https://www.guiderr.site"><strong>www.guiderr.site</strong></a>
 </p>
 
 <p align="center">
