@@ -296,6 +296,25 @@ async function testGuiderr() {
     assert.equal(boot.data.branding.serverName, 'CI server');
   });
 
+  await check('the admin enters a user’s e-mail address, and it survives the next sign-in', async () => {
+    const bad = await guiderr(`/api/admin/users/${viewerId}`, { method: 'PATCH', session: adminSession, body: { email: 'not-an-address' } });
+    assert.equal(bad.status, 400, JSON.stringify(bad.data));
+    assert.equal(bad.data.code, 'invalid_email');
+    const ok = await guiderr(`/api/admin/users/${viewerId}`, { method: 'PATCH', session: adminSession, body: { email: ' viewer@example.com ' } });
+    assert.equal(ok.status, 200, JSON.stringify(ok.data));
+    assert.equal(ok.data.email, 'viewer@example.com');
+    const again = await login(VIEWER);
+    assert.equal(again.data.user.email, 'viewer@example.com', JSON.stringify(again.data));
+    const cleared = await guiderr(`/api/admin/users/${viewerId}`, { method: 'PATCH', session: adminSession, body: { email: '' } });
+    assert.equal(cleared.data.email, '');
+    await guiderr(`/api/admin/users/${viewerId}`, { method: 'PATCH', session: adminSession, body: { email: 'viewer@example.com' } });
+  });
+
+  await check('an ordinary user cannot change e-mail addresses', async () => {
+    const r = await guiderr(`/api/admin/users/${viewerId}`, { method: 'PATCH', session: viewerSession, body: { email: 'x@example.com' } });
+    assert.equal(r.status, 403, JSON.stringify(r.data));
+  });
+
   if (type === 'jellyfin') {
     await check('Quick Connect: a code approved in Jellyfin signs the user in', async () => {
       const start = await guiderr('/api/auth/media/quickconnect', { method: 'POST', body: { type } });

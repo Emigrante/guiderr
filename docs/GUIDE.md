@@ -526,7 +526,7 @@ E-mail is set up under **Admin → E-mail**. Seven kinds of e-mail are sent, and
 | Regret approved | The person who regretted the wish |
 | Regret declined | The person who regretted the wish |
 
-A user's address is the e-mail address of their Plex account. Jellyfin and Emby do not share e-mail addresses, so there users only have one if it came along from a Seerr import.
+A user's address is the e-mail address of their Plex account. Jellyfin and Emby do not share e-mail addresses: enter each user's address under **Admin → Jellyfin Users** (**Emby Users**), in the field *E-mail for notifications*. Users imported from Seerr bring their address along.
 
 ### Gmail
 1. Turn on **2-step verification** for the Google account.

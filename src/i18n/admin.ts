@@ -201,6 +201,12 @@ export interface AdminTranslationDict {
   adminMediaApiKey: string;
   adminMediaApiKeyHelp: string;
   adminMediaServerFixed: string;
+  /** Users tab: label of the e-mail field on a user card. */
+  adminUserEmail: string;
+  /** Users tab: under the e-mail field. {media} is the media server. */
+  adminUserEmailHelp: string;
+  /** {user} is the user name. */
+  adminUserEmailSaved: string;
 }
 
 export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
@@ -405,6 +411,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API key',
     adminMediaApiKeyHelp: 'Optional. Without a key, Guiderr uses the sign-in of the administrator who set it up. You create a key in the {media} dashboard, under API Keys.',
     adminMediaServerFixed: 'Chosen when Guiderr was set up. Everyone signs in with their {media} account.',
+    adminUserEmail: 'E-mail for notifications',
+    adminUserEmailHelp: '{media} does not share e-mail addresses. Enter one here so the user gets e-mails about their wishes.',
+    adminUserEmailSaved: 'E-mail address for {user} saved',
   },
   no: {
     adminConfigSaved: 'Konfigurasjon lagret og kryptert på server.',
@@ -605,6 +614,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API-nøkkel',
     adminMediaApiKeyHelp: 'Valgfritt. Uten nøkkel bruker Guiderr innloggingen til administratoren som satte det opp. Du lager en nøkkel i {media}-dashbordet, under API-nøkler.',
     adminMediaServerFixed: 'Valgt da Guiderr ble satt opp. Alle logger inn med {media}-kontoen sin.',
+    adminUserEmail: 'E-post for varsler',
+    adminUserEmailHelp: '{media} deler ikke e-postadresser. Skriv inn en her, så får brukeren e-post om ønskene sine.',
+    adminUserEmailSaved: 'E-postadressen til {user} er lagret',
   },
   sv: {
     adminConfigSaved: 'Konfigurationen sparad och krypterad på servern.',
@@ -806,6 +818,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API-nyckel',
     adminMediaApiKeyHelp: 'Valfritt. Utan nyckel använder Guiderr inloggningen för administratören som konfigurerade det. Du skapar en nyckel i {media}s kontrollpanel, under API-nycklar.',
     adminMediaServerFixed: 'Valdes när Guiderr konfigurerades. Alla loggar in med sitt {media}-konto.',
+    adminUserEmail: 'E-post för aviseringar',
+    adminUserEmailHelp: '{media} delar inte e-postadresser. Ange en här så får användaren e-post om sina önskemål.',
+    adminUserEmailSaved: 'E-postadressen för {user} har sparats',
   },
   da: {
     adminConfigSaved: 'Konfigurationen er gemt og krypteret på serveren.',
@@ -1007,6 +1022,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API-nøgle',
     adminMediaApiKeyHelp: 'Valgfrit. Uden nøgle bruger Guiderr login fra den administrator, der satte det op. Du opretter en nøgle i {media}s kontrolpanel under API-nøgler.',
     adminMediaServerFixed: 'Valgt, da Guiderr blev sat op. Alle logger ind med deres {media}-konto.',
+    adminUserEmail: 'E-mail til notifikationer',
+    adminUserEmailHelp: '{media} deler ikke e-mailadresser. Skriv en her, så får brugeren e-mails om sine ønsker.',
+    adminUserEmailSaved: 'E-mailadressen for {user} er gemt',
   },
   fi: {
     adminConfigSaved: 'Asetukset tallennettu ja salattu palvelimelle.',
@@ -1208,6 +1226,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API-avain',
     adminMediaApiKeyHelp: 'Valinnainen. Ilman avainta Guiderr käyttää sen käyttöön ottaneen ylläpitäjän kirjautumista. Avaimen luot {media}-hallintapaneelin kohdassa API-avaimet.',
     adminMediaServerFixed: 'Valittu Guiderrin käyttöönotossa. Kaikki kirjautuvat {media}-tilillään.',
+    adminUserEmail: 'Sähköposti ilmoituksille',
+    adminUserEmailHelp: '{media} ei jaa sähköpostiosoitteita. Kirjoita osoite tähän, niin käyttäjä saa sähköpostia toiveistaan.',
+    adminUserEmailSaved: 'Käyttäjän {user} sähköpostiosoite tallennettu',
   },
   de: {
     adminConfigSaved: 'Konfiguration gespeichert und auf dem Server verschlüsselt.',
@@ -1403,6 +1424,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API-Schlüssel',
     adminMediaApiKeyHelp: 'Optional. Ohne Schlüssel verwendet Guiderr die Anmeldung des Administrators, der es eingerichtet hat. Einen Schlüssel erstellst du im {media}-Dashboard unter API-Schlüssel.',
     adminMediaServerFixed: 'Bei der Einrichtung von Guiderr gewählt. Alle melden sich mit ihrem {media}-Konto an.',
+    adminUserEmail: 'E-Mail für Benachrichtigungen',
+    adminUserEmailHelp: '{media} gibt keine E-Mail-Adressen weiter. Trag hier eine ein, damit der Nutzer E-Mails zu seinen Wünschen bekommt.',
+    adminUserEmailSaved: 'E-Mail-Adresse von {user} gespeichert',
   },
   fr: {
     adminConfigSaved: 'Configuration enregistrée et chiffrée sur le serveur.',
@@ -1598,6 +1622,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'Clé API',
     adminMediaApiKeyHelp: 'Facultatif. Sans clé, Guiderr utilise la connexion de l’administrateur qui l’a configuré. Vous créez une clé dans le tableau de bord de {media}, sous Clés API.',
     adminMediaServerFixed: 'Choisi lors de la configuration de Guiderr. Tout le monde se connecte avec son compte {media}.',
+    adminUserEmail: 'E-mail pour les notifications',
+    adminUserEmailHelp: '{media} ne partage pas les adresses e-mail. Saisissez-en une ici pour que l’utilisateur reçoive des e-mails sur ses souhaits.',
+    adminUserEmailSaved: 'Adresse e-mail de {user} enregistrée',
   },
   es: {
     adminConfigSaved: 'Configuración guardada y cifrada en el servidor.',
@@ -1793,6 +1820,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'Clave de API',
     adminMediaApiKeyHelp: 'Opcional. Sin clave, Guiderr usa el inicio de sesión del administrador que lo configuró. La clave se crea en el panel de {media}, en Claves de API.',
     adminMediaServerFixed: 'Elegido al configurar Guiderr. Todos inician sesión con su cuenta de {media}.',
+    adminUserEmail: 'Correo para notificaciones',
+    adminUserEmailHelp: '{media} no comparte direcciones de correo. Escribe una aquí para que el usuario reciba correos sobre sus solicitudes.',
+    adminUserEmailSaved: 'Correo de {user} guardado',
   },
   it: {
     adminConfigSaved: 'Configurazione salvata e cifrata sul server.',
@@ -1988,6 +2018,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'Chiave API',
     adminMediaApiKeyHelp: 'Facoltativa. Senza chiave, Guiderr usa l’accesso dell’amministratore che lo ha configurato. Crei una chiave nella dashboard di {media}, in Chiavi API.',
     adminMediaServerFixed: 'Scelto durante la configurazione di Guiderr. Tutti accedono con il proprio account {media}.',
+    adminUserEmail: 'E-mail per le notifiche',
+    adminUserEmailHelp: '{media} non condivide gli indirizzi e-mail. Inseriscine uno qui perché l’utente riceva e-mail sui suoi desideri.',
+    adminUserEmailSaved: 'Indirizzo e-mail di {user} salvato',
   },
   pt: {
     adminConfigSaved: 'Configuração salva e criptografada no servidor.',
@@ -2183,6 +2216,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'Chave de API',
     adminMediaApiKeyHelp: 'Opcional. Sem chave, o Guiderr usa o login do administrador que o configurou. Você cria uma chave no painel do {media}, em Chaves de API.',
     adminMediaServerFixed: 'Escolhido na configuração do Guiderr. Todos entram com a conta do {media}.',
+    adminUserEmail: 'E-mail para notificações',
+    adminUserEmailHelp: 'O {media} não compartilha endereços de e-mail. Digite um aqui para o usuário receber e-mails sobre seus pedidos.',
+    adminUserEmailSaved: 'E-mail de {user} salvo',
   },
   nl: {
     adminConfigSaved: 'Configuratie opgeslagen en versleuteld op de server.',
@@ -2378,6 +2414,9 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'API-sleutel',
     adminMediaApiKeyHelp: 'Optioneel. Zonder sleutel gebruikt Guiderr de login van de beheerder die het heeft ingesteld. Je maakt een sleutel in het {media}-dashboard, onder API-sleutels.',
     adminMediaServerFixed: 'Gekozen bij het instellen van Guiderr. Iedereen logt in met zijn {media}-account.',
+    adminUserEmail: 'E-mail voor meldingen',
+    adminUserEmailHelp: '{media} deelt geen e-mailadressen. Vul er hier een in, zodat de gebruiker e-mails over zijn wensen krijgt.',
+    adminUserEmailSaved: 'E-mailadres van {user} opgeslagen',
   },
   pl: {
     adminConfigSaved: 'Konfiguracja zapisana i zaszyfrowana na serwerze.',
@@ -2573,5 +2612,8 @@ export const ADMIN_TRANSLATIONS: Record<TextLanguage, AdminTranslationDict> = {
     adminMediaApiKey: 'Klucz API',
     adminMediaApiKeyHelp: 'Opcjonalnie. Bez klucza Guiderr korzysta z logowania administratora, który go skonfigurował. Klucz utworzysz w panelu {media}, w sekcji Klucze API.',
     adminMediaServerFixed: 'Wybrany podczas konfiguracji Guiderr. Wszyscy logują się kontem {media}.',
+    adminUserEmail: 'E-mail do powiadomień',
+    adminUserEmailHelp: '{media} nie udostępnia adresów e-mail. Wpisz go tutaj, aby użytkownik dostawał e-maile o swoich prośbach.',
+    adminUserEmailSaved: 'Zapisano adres e-mail użytkownika {user}',
   },
 };

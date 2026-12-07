@@ -1597,6 +1597,15 @@ async function startServer() {
         for (const [sid, s] of Object.entries(db.sessions)) if (s.userId === target.id) delete db.sessions[sid];
       }
     }
+    // Jellyfin and Emby do not share e-mail addresses, so the admin can enter one (empty removes it).
+    if (typeof body.email === 'string') {
+      const email = body.email.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ code: 'invalid_email', error: msg(req, db, 'invalidEmailAddress') });
+        return;
+      }
+      target.email = email;
+    }
     if (body.movieQuota) target.movieQuota = mergeQuota(target.movieQuota, body.movieQuota);
     if (body.tvQuota) target.tvQuota = mergeQuota(target.tvQuota, body.tvQuota);
     if (body.permissions) target.permissions = mergePermissions(target.permissions, body.permissions);
