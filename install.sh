@@ -6,6 +6,8 @@
 # Detects the Linux distribution (or lets you choose it), installs Guiderr with Docker or as a Node.js
 # service, and can set up Nginx, Apache or Caddy in front of it, with HTTPS from Let's Encrypt.
 # Run it again to update. Run with --help for all options.
+# The messages are plain text: an apostrophe such as the one in Let’s Encrypt is meant literally.
+# shellcheck disable=SC1112
 set -euo pipefail
 
 REPO_URL="https://github.com/Emigrante/guiderr"
@@ -48,12 +50,14 @@ warn() { printf '    %s!%s %s\n' "$YELLOW" "$RESET" "$*" >&2; }
 die() { printf '\n%s%s%s %s\n' "$RED" "$(msg error)" "$RESET" "$*" >&2; exit 1; }
 # para TEXT: a longer text, wrapped and indented like info.
 para() { printf '%s\n' "$*" | fold -s -w 96 | sed 's/^/    /'; }
+# text_width TEXT: the number of characters, also where the locale is C and ${#TEXT} counts bytes (ó, ł, ä …)
+text_width() { local LC_ALL=C s="$1"; s="${s//[$'\x80'-$'\xbf']/}"; printf '%s' "${#s}"; }
 
 # --- Languages ----------------------------------------------------------------
 # The installer speaks the language chosen at the start, and Guiderr gets it as its system language
 # (GUIDERR_LANGUAGE). The texts are in the message catalogue at the end of this section.
 
-LANG_CODES=(en en-US da de es fr it nl no pl pt fi sv)
+LANG_CODES=(en en-US da de es fr it nl no pl pt "fi" sv)
 lang_name() {
   case "$1" in
     en) echo "English (UK)" ;; en-US) echo "English (US)" ;; da) echo "Dansk" ;; de) echo "Deutsch" ;;
@@ -2117,7 +2121,8 @@ ok "$(msg using_family "$DISTRO")"
 # --- Existing installation ------------------------------------------------------
 
 EXISTING=""
-if [ -f "$INSTALL_DIR/docker-compose.yml" ]; then EXISTING="docker"; elif [ -d "$INSTALL_DIR/.git" ]; then EXISTING="node"; fi
+# .git first: the Node.js installation is a clone of the repository, which has a docker-compose.yml too.
+if [ -d "$INSTALL_DIR/.git" ]; then EXISTING="node"; elif [ -f "$INSTALL_DIR/docker-compose.yml" ]; then EXISTING="docker"; fi
 
 if [ -n "$EXISTING" ] && [ "$UPDATE_ONLY" -eq 0 ]; then
   step "$(msg step_existing)"
@@ -2204,7 +2209,7 @@ if [ "$UPDATE_ONLY" -eq 0 ]; then
   [ -n "$HTTPS" ] || HTTPS="no"
 
   step "$(msg step_summary)"
-  summary_line() { printf '    %s%s %s\n' "$1" "$(printf '%*s' $((17 - ${#1})) '')" "$2"; }
+  summary_line() { printf '    %s%s %s\n' "$1" "$(printf '%*s' $((17 - $(text_width "$1"))) '')" "$2"; }
   summary_line "$(msg sum_distro)" "$DISTRO (${OS_NAME:-?})"
   summary_line "$(msg sum_method)" "$METHOD"
   summary_line "$(msg sum_folder)" "$INSTALL_DIR"
@@ -2345,9 +2350,9 @@ as_service_user() {
   local cmd="cd '$INSTALL_DIR' && $*"
   if [ "$DRY_RUN" -eq 1 ]; then printf '    %s+ (as %s) %s%s\n' "$DIM" "$SERVICE_USER" "$*" "$RESET"; return 0; fi
   if have runuser; then
-    runuser -u "$SERVICE_USER" -- env HOME="$INSTALL_DIR" PATH="$NODE_BIN:$PATH" sh -c "$cmd"
+    runuser -u "$SERVICE_USER" -- env -u XDG_CONFIG_HOME HOME="$INSTALL_DIR" PATH="$NODE_BIN:$PATH" sh -c "$cmd"
   else
-    su -s /bin/sh "$SERVICE_USER" -c "HOME='$INSTALL_DIR' PATH='$NODE_BIN:$PATH'; export HOME PATH; $cmd"
+    su -s /bin/sh "$SERVICE_USER" -c "unset XDG_CONFIG_HOME; HOME='$INSTALL_DIR' PATH='$NODE_BIN:$PATH'; export HOME PATH; $cmd"
   fi
 }
 
@@ -2681,8 +2686,10 @@ info "$(msg first_admin)"
 echo
 label_files="$(msg files)"; label_log="$(msg log)"; label_update="$(msg update)"
 done_width=0
-for label in "$label_files" "$label_log" "$label_update"; do [ "${#label}" -gt "$done_width" ] && done_width="${#label}"; done
-done_line() { printf '    %s%s  %s\n' "$1" "$(printf '%*s' $((done_width - ${#1})) '')" "$2"; }
+for label in "$label_files" "$label_log" "$label_update"; do
+  [ "$(text_width "$label")" -gt "$done_width" ] && done_width="$(text_width "$label")"
+done
+done_line() { printf '    %s%s  %s\n' "$1" "$(printf '%*s' $((done_width - $(text_width "$1"))) '')" "$2"; }
 done_line "$label_files" "$INSTALL_DIR"
 if [ "$METHOD" = "docker" ]; then
   done_line "$label_log" "docker logs -f Guiderr"
