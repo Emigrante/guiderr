@@ -89,6 +89,26 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Koniec bety:** Guiderr 2.0 to pierwsza stabilna wersja.',
       ],
     },
+    updates: [
+      {
+        version: '2.0.2',
+        date: '2026-12-08',
+        items: {
+          no: ['**Filmer som kommer:** En film som er lagt til i Radarr, men ikke lastet ned ennå, står nå som «Kommer til …» i stedet for «Finnes allerede på …».'],
+          sv: ['**Filmer som kommer:** En film som lagts till i Radarr men inte laddats ner än visas nu som ”Kommer till …” i stället för ”Finns redan på …”.'],
+          da: ['**Film på vej:** En film, der er tilføjet i Radarr, men ikke hentet endnu, står nu som »Kommer til …« i stedet for »Findes allerede på …«.'],
+          fi: ['**Tulevat elokuvat:** Elokuva, joka on lisätty Radarriin mutta jota ei ole vielä ladattu, näkyy nyt tilassa ”Tulossa palvelimelle …” eikä ”Löytyy jo palvelimelta …”.'],
+          en: ['**Upcoming movies:** A movie that is in Radarr but not downloaded yet now shows “Coming to …” instead of “Already on …”.'],
+          de: ['**Kommende Filme:** Ein Film, der in Radarr liegt, aber noch nicht heruntergeladen ist, zeigt jetzt „Kommt auf …“ statt „Schon auf …“.'],
+          fr: ['**Films à venir :** un film ajouté à Radarr mais pas encore téléchargé affiche désormais « Bientôt sur … » au lieu de « Déjà sur … ».'],
+          es: ['**Próximas películas:** una película que está en Radarr pero aún no se ha descargado ahora muestra «Llegará a …» en lugar de «Ya está en …».'],
+          it: ['**Film in arrivo:** un film presente in Radarr ma non ancora scaricato ora mostra «In arrivo su …» invece di «Già su …».'],
+          pt: ['**Próximos filmes:** um filme que está no Radarr, mas ainda não foi baixado, agora mostra “Chegando em …” em vez de “Já está em …”.'],
+          nl: ['**Komende films:** een film die in Radarr staat maar nog niet is gedownload, toont nu „Komt op …” in plaats van „Staat al op …”.'],
+          pl: ['**Nadchodzące filmy:** film dodany do Radarr, ale jeszcze nie pobrany, pokazuje teraz „Wkrótce na …” zamiast „Już jest na …”.'],
+        },
+      },
+    ],
   },
   {
     version: '1.9.0',
