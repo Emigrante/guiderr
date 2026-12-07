@@ -89,6 +89,26 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Language choice in the install script:** The script first asks which language you want. It uses that language itself, and Guiderr starts with it as the system language.',
       ],
     },
+    updates: [
+      {
+        version: '1.9.2',
+        date: '2026-12-07',
+        items: {
+          no: ['**Installasjonsskriptet oppdaterer Node.js-installasjoner riktig:** Når skriptet ble kjørt på nytt for å oppdatere, tok det en Node.js-installasjon for en Docker-installasjon. Skriptet er nå testet på ekte Linux-maskiner, Docker og Node.js, med oppdateringer.'],
+          sv: ['**Installationsskriptet uppdaterar Node.js-installationer rätt:** När skriptet kördes igen för att uppdatera tog det en Node.js-installation för en Docker-installation. Skriptet är nu testat på riktiga Linux-maskiner, Docker och Node.js, med uppdateringar.'],
+          da: ['**Installationsscriptet opdaterer Node.js-installationer korrekt:** Når scriptet blev kørt igen for at opdatere, tog det en Node.js-installation for en Docker-installation. Scriptet er nu testet på rigtige Linux-maskiner, Docker og Node.js, med opdateringer.'],
+          fi: ['**Asennusskripti päivittää Node.js-asennukset oikein:** Kun skripti ajettiin uudelleen päivitystä varten, se piti Node.js-asennusta Docker-asennuksena. Skripti on nyt testattu oikeilla Linux-koneilla, Dockerilla ja Node.js:llä, päivityksineen.'],
+          de: ['**Das Installationsskript aktualisiert Node.js-Installationen richtig:** Wurde das Skript zum Aktualisieren erneut ausgeführt, hielt es eine Node.js-Installation für eine Docker-Installation. Das Skript ist jetzt auf echten Linux-Rechnern getestet, mit Docker und Node.js, samt Updates.'],
+          fr: ['**Le script d’installation met correctement à jour les installations Node.js :** Relancé pour une mise à jour, le script prenait une installation Node.js pour une installation Docker. Le script est maintenant testé sur de vraies machines Linux, avec Docker et Node.js, mises à jour comprises.'],
+          es: ['**El script de instalación actualiza bien las instalaciones con Node.js:** Al volver a ejecutarlo para actualizar, el script confundía una instalación con Node.js con una de Docker. Ahora el script está probado en máquinas Linux reales, con Docker y Node.js, actualizaciones incluidas.'],
+          it: ['**Lo script di installazione aggiorna correttamente le installazioni Node.js:** Eseguito di nuovo per aggiornare, lo script scambiava un’installazione Node.js per una Docker. Ora lo script è testato su vere macchine Linux, con Docker e Node.js, aggiornamenti compresi.'],
+          pt: ['**O script de instalação atualiza corretamente as instalações com Node.js:** Ao ser executado de novo para atualizar, o script confundia uma instalação com Node.js com uma do Docker. Agora o script é testado em máquinas Linux reais, com Docker e Node.js, incluindo atualizações.'],
+          nl: ['**Het installatiescript werkt Node.js-installaties goed bij:** Opnieuw uitgevoerd om bij te werken, zag het script een Node.js-installatie aan voor een Docker-installatie. Het script is nu getest op echte Linux-machines, met Docker en Node.js, inclusief updates.'],
+          pl: ['**Skrypt instalacyjny poprawnie aktualizuje instalacje Node.js:** Uruchomiony ponownie w celu aktualizacji, skrypt brał instalację Node.js za instalację Dockera. Skrypt jest teraz przetestowany na prawdziwych maszynach z Linuksem, z Dockerem i Node.js, łącznie z aktualizacjami.'],
+          en: ['**The install script updates Node.js installs correctly:** Run again to update, the script took a Node.js install for a Docker install. The script is now tested on real Linux machines, with Docker and Node.js, updates included.'],
+        },
+      },
+    ],
   },
   {
     version: '1.8.0',
