@@ -1,0 +1,218 @@
+# Tests install.sh on real Linux machines whenever it changes:
+#
+#   lint     bash -n and ShellCheck
+#   docker   Ubuntu without Docker: fresh install with Nginx, answering the questions (German),
+#            then updates that keep, ask for and set the language, also from an old docker-compose.yml
+#   node     Ubuntu: fresh install as a Node.js service (Polish), then updates, also from an old unit file
+#   distros  dry runs in Debian, Ubuntu, Fedora, Rocky, Arch, openSUSE and Alpine containers,
+#            in every language, answering the questions and piped like curl … | sudo bash
+#
+# The script under test is the one in the commit, but what it downloads comes from the published
+# Guiderr: the image ghcr.io/emigrante/guiderr:latest, and docker-compose.yml and the code from main.
+name: Test install.sh
+
+on:
+  push:
+    branches: [main, utvikling]
+    paths: [install.sh, docker-compose.yml, .github/workflows/test-install.yml]
+  pull_request:
+    paths: [install.sh, docker-compose.yml, .github/workflows/test-install.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # -e and pipefail
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Syntax
+        run: bash -n install.sh
+      - name: ShellCheck
+        run: shellcheck -S warning install.sh
+
+  docker:
+    name: Docker + Nginx, interactive (German), then updates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Remove the runner's Docker, so the installer installs it
+        run: |
+          sudo systemctl stop docker docker.socket containerd 2>/dev/null || true
+          sudo apt-get purge -y docker-ce docker-ce-cli docker-ce-rootless-extras containerd.io docker-buildx-plugin docker-compose-plugin \
+            moby-engine moby-cli moby-buildx moby-compose moby-containerd moby-runc 2>/dev/null || true
+          { grep -ls download.docker.com /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
+          sudo rm -f /etc/apt/keyrings/docker.* /usr/share/keyrings/docker*
+          if command -v docker; then exit 1; fi
+          systemctl is-active apache2 nginx || true
+      - name: Fresh install, answering the questions
+        run: |
+          # language 4 = de, distro ok, Docker, port 3000, time zone, Nginx, domain, no HTTPS, install
+          printf '%s\n' 4 j 1 '' Europe/Berlin 2 guiderr.test n j > answers
+          sudo GUIDERR_INPUT="$PWD/answers" bash install.sh 2>&1 | tee out.txt
+          grep -q 'Guiderr ist installiert.' out.txt
+          grep -q 'Guiderr antwortet auf Port 3000' out.txt
+      - name: Check the installation
+        run: |
+          set -x
+          sudo cat /opt/guiderr/.env
+          sudo grep -qx 'GUIDERR_LANGUAGE=de' /opt/guiderr/.env
+          sudo grep -q 'GUIDERR_LANGUAGE: ${GUIDERR_LANGUAGE:-}' /opt/guiderr/docker-compose.yml
+          test "$(sudo docker exec Guiderr printenv GUIDERR_LANGUAGE)" = de
+          test "$(sudo docker exec Guiderr printenv TZ)" = Europe/Berlin
+          curl -fsS http://127.0.0.1:3000/api/health
+          curl -fsS -H 'Host: guiderr.test' http://127.0.0.1/api/health
+          curl -sS http://127.0.0.1:3000/api/admin/update | tee err.json; echo
+      - name: Update with -y keeps the language
+        run: |
+          sudo bash install.sh -y --update 2>&1 | tee out.txt
+          grep -q 'Guiderr ist aktualisiert.' out.txt
+          if grep -q 'Sprache (' out.txt; then exit 1; fi
+          sudo grep -qx 'GUIDERR_LANGUAGE=de' /opt/guiderr/.env
+      - name: Interactive update to French, from an old docker-compose.yml without the language line
+        run: |
+          sudo sed -i '/GUIDERR_LANGUAGE/d' /opt/guiderr/docker-compose.yml
+          if sudo grep -q GUIDERR_LANGUAGE /opt/guiderr/docker-compose.yml; then exit 1; fi
+          printf '%s\n' 6 '' > answers   # language 6 = fr, distro ok
+          sudo GUIDERR_INPUT="$PWD/answers" bash install.sh --update 2>&1 | tee out.txt
+          grep -q 'Installation de Guiderr\|Guiderr' out.txt
+          sudo grep -qx 'GUIDERR_LANGUAGE=fr' /opt/guiderr/.env
+          sudo grep -q 'GUIDERR_LANGUAGE: ${GUIDERR_LANGUAGE:-}' /opt/guiderr/docker-compose.yml
+          test "$(sudo docker exec Guiderr printenv GUIDERR_LANGUAGE)" = fr
+          curl -fsS http://127.0.0.1:3000/api/health
+      - name: Update with --lang sv -y
+        run: |
+          sudo bash install.sh -y --update --lang sv 2>&1 | tee out.txt
+          sudo grep -qx 'GUIDERR_LANGUAGE=sv' /opt/guiderr/.env
+          test "$(sudo grep -c '^GUIDERR_LANGUAGE=' /opt/guiderr/.env)" = 1
+          test "$(sudo grep -c 'GUIDERR_LANGUAGE:' /opt/guiderr/docker-compose.yml)" = 1
+          test "$(sudo docker exec Guiderr printenv GUIDERR_LANGUAGE)" = sv
+      - name: Rerunning without --update offers the update (Swedish)
+        run: |
+          printf '%s\n' '' '' '' > answers   # keep language, distro ok, only update: yes
+          sudo GUIDERR_INPUT="$PWD/answers" bash install.sh 2>&1 | tee out.txt
+          grep -q 'Guiderr är uppdaterat\|uppdater' out.txt
+          sudo grep -qx 'GUIDERR_LANGUAGE=sv' /opt/guiderr/.env
+      - name: Logs on failure
+        if: failure()
+        run: |
+          sudo docker logs Guiderr 2>&1 | tail -50 || true
+          sudo cat /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf 2>/dev/null || true
+
+  node:
+    name: Node.js service, interactive (Polish), then updates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fresh install, answering the questions
+        run: |
+          node --version || true
+          # language 10 = pl, distro ok, Node.js, port 3100, time zone, no web server, install
+          printf '%s\n' 10 '' 2 3100 '' 1 '' > answers
+          sudo GUIDERR_INPUT="$PWD/answers" bash install.sh 2>&1 | tee out.txt
+          grep -q 'Guiderr odpowiada\|3100' out.txt
+      - name: Check the installation
+        run: |
+          set -x
+          cat /etc/systemd/system/guiderr.service
+          grep -qx 'Environment=GUIDERR_LANGUAGE=pl' /etc/systemd/system/guiderr.service
+          systemctl is-active guiderr
+          pid="$(systemctl show -p MainPID --value guiderr)"
+          sudo cat "/proc/$pid/environ" | tr '\0' '\n' | grep -x 'GUIDERR_LANGUAGE=pl'
+          curl -fsS http://127.0.0.1:3100/api/health
+          curl -sS http://127.0.0.1:3100/api/admin/update; echo
+      - name: Update with -y keeps the language
+        run: |
+          sudo bash install.sh -y --update 2>&1 | tee out.txt
+          grep -q 'Node.js' out.txt
+          if sudo docker ps -a --format '{{.Names}}' | grep -qx Guiderr; then echo 'updated as Docker'; exit 1; fi
+          if [ -e /opt/guiderr/.env ]; then echo '.env written'; exit 1; fi
+          grep -qx 'Environment=GUIDERR_LANGUAGE=pl' /etc/systemd/system/guiderr.service
+          curl -fsS http://127.0.0.1:3100/api/health
+      - name: Update with --lang it, from an old unit without the language line
+        run: |
+          sudo sed -i '/GUIDERR_LANGUAGE/d' /etc/systemd/system/guiderr.service
+          sudo systemctl daemon-reload
+          sudo bash install.sh -y --update --lang it 2>&1 | tee out.txt
+          if sudo docker ps -a --format '{{.Names}}' | grep -qx Guiderr; then echo 'updated as Docker'; exit 1; fi
+          grep -q 'Lingua (Italiano) salvata in /etc/systemd/system/guiderr.service' out.txt
+          cat /etc/systemd/system/guiderr.service
+          test "$(grep -c 'GUIDERR_LANGUAGE' /etc/systemd/system/guiderr.service)" = 1
+          grep -qx 'Environment=GUIDERR_LANGUAGE=it' /etc/systemd/system/guiderr.service
+          if systemctl status guiderr 2>&1 | grep -q 'changed on disk'; then exit 1; fi
+          pid="$(systemctl show -p MainPID --value guiderr)"
+          sudo cat "/proc/$pid/environ" | tr '\0' '\n' | grep -x 'GUIDERR_LANGUAGE=it'
+          curl -fsS http://127.0.0.1:3100/api/health
+      - name: Rerunning without --update finds the Node.js installation (Italian)
+        run: |
+          printf '%s\n' '' '' '' > answers   # keep language, distro ok, only update: yes
+          sudo GUIDERR_INPUT="$PWD/answers" bash install.sh 2>&1 | tee out.txt
+          grep -q '(node)' out.txt
+          if sudo docker ps -a --format '{{.Names}}' | grep -qx Guiderr; then echo 'updated as Docker'; exit 1; fi
+          curl -fsS http://127.0.0.1:3100/api/health
+      - name: Logs on failure
+        if: failure()
+        run: sudo journalctl -u guiderr --no-pager | tail -80 || true
+
+  distros:
+    name: Dry runs on ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'debian:12', prep: 'apt-get update -qq && apt-get install -y -qq curl >/dev/null', family: debian }
+          - { image: 'ubuntu:24.04', prep: 'apt-get update -qq && apt-get install -y -qq curl >/dev/null', family: debian }
+          - { image: 'fedora:42', prep: 'true', family: fedora }
+          - { image: 'rockylinux:9', prep: 'true', family: rhel }
+          - { image: 'archlinux:latest', prep: 'pacman -Sy --noconfirm --needed curl >/dev/null', family: arch }
+          - { image: 'opensuse/tumbleweed', prep: 'zypper -n -q in curl', family: suse }
+          - { image: 'alpine:3', prep: 'apk add --no-cache bash curl >/dev/null', family: alpine }
+    container: ${{ matrix.image }}
+    steps:
+      - name: Prepare
+        run: ${{ matrix.prep }}
+        shell: sh
+      - uses: actions/checkout@v7
+      - name: Every language, help and dry runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for lang in en en-US da de es fr it nl no pl pt fi sv; do
+            echo "::group::$lang"
+            bash install.sh --lang "$lang" --help > help.txt
+            head -n 3 help.txt
+            bash install.sh --dry-run -y --lang "$lang" --method docker --webserver nginx --domain guiderr.test --no-https > out.txt 2>&1 || { cat out.txt; exit 1; }
+            grep -q "${{ matrix.family }}" out.txt
+            if [ "${{ matrix.family }}" != alpine ]; then
+              bash install.sh --dry-run -y --lang "$lang" --method node --webserver caddy --domain guiderr.test > out.txt 2>&1 || { cat out.txt; exit 1; }
+            fi
+            if grep -nE 'unbound variable|command not found|M\[' out.txt help.txt; then exit 1; fi
+            echo "::endgroup::"
+          done
+      - name: Interactive dry run (Spanish) and piped from curl without a terminal
+        shell: bash
+        run: |
+          set -euo pipefail
+          # es, distro ok, Docker (not asked on Alpine), port, time zone, Caddy, domain, no HTTPS, install
+          if [ "${{ matrix.family }}" = alpine ]; then
+            printf '%s\n' 5 s '' '' 4 guiderr.test n s > answers
+          else
+            printf '%s\n' 5 s 1 '' '' 4 guiderr.test n s > answers
+          fi
+          GUIDERR_INPUT="$PWD/answers" bash install.sh --dry-run | tee out.txt
+          grep -q 'Idioma: Español' out.txt; grep -A8 'Resumen' out.txt
+          grep -q 'Caddy' out.txt
+          cat install.sh | bash -s -- --dry-run --lang fi | tee out.txt
+          grep -q 'Asennus\|Guiderr' out.txt
+      - name: Wrong --lang is refused
+        shell: bash
+        run: |
+          if bash install.sh --dry-run -y --lang xx > out.txt 2>&1; then exit 1; fi
+          cat out.txt
+          grep -q 'xx' out.txt

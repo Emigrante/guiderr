@@ -777,6 +777,8 @@ Every push to `main` runs the GitHub Actions workflow **Docker image** (`.github
 3. **Publishes** it as `ghcr.io/emigrante/guiderr:latest`.
 4. **Creates a release** on GitHub, *Guiderr X.Y.Z*, with the What's new text for the version and the changes since the previous one. The notes are made by `scripts/release-notes.ts`.
 
+**The install script:** A change to `install.sh` or `docker-compose.yml` runs the workflow **Test install.sh** (`.github/workflows/test-install.yml`). It installs Guiderr for real on Ubuntu, with Docker and Nginx and as a Node.js service, answering the questions in different languages, and then updates both. It also does dry runs on Debian, Ubuntu, Fedora, Rocky Linux, Arch, openSUSE and Alpine in every language, and runs ShellCheck. The script under test is the one in the commit, but it downloads the published image and code, so test a change that needs a new image after it is released. To run the tests without a change, choose **Run workflow** on the workflow's page under **Actions**.
+
 **Bigger version jumps:** Raise the minor or major number of `"version"` in `package.json`. The next push to `main` uses that number and continues from there. A lower number than the latest version is ignored, so the version never goes backwards.
 
 **What's new:** Add an entry at the top of `src/changelog.ts` for each new minor version, with a few lines in each language. The administrator sees it in a window the first time they sign in after the update. A patch release with news (1.5.1, 1.5.2 …) gets its own item under `updates` in its x.y.0 entry. Do not add lines to an entry that is already released: the window shows only what is newer than the version the administrator last saw.
