@@ -425,7 +425,11 @@ export default function App() {
       headers: jsonHeaders(),
       body: JSON.stringify(patch),
     });
-    if (res.ok) await fetchBootstrap();
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(data?.error || t.errorGeneric);
+    }
+    await fetchBootstrap();
   };
 
   const handleSelectPlexServer = async (machineIdentifier: string, connectionUri: string) => {

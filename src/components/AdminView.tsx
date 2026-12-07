@@ -347,6 +347,17 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
   };
 
+  /** Saves a change to a user; a refusal (such as an invalid e-mail address) is shown. */
+  const updateUser = async (userId: string, patch: Partial<UserAccount>): Promise<boolean> => {
+    try {
+      await onUpdateUser(userId, patch);
+      return true;
+    } catch (err) {
+      notify(err instanceof Error ? err.message : t.errorGeneric, false);
+      return false;
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingSettings(true);
@@ -1368,12 +1379,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-display text-sm font-semibold text-white truncate">{u.username}</p>
-                    <p className="text-xs text-slate-400 truncate">{u.email || t.adminNoEmail}</p>
+                    {mediaServer === 'plex' && <p className="text-xs text-slate-400 truncate">{u.email || t.adminNoEmail}</p>}
                   </div>
                   <div className="flex items-center gap-3 text-xs">
                     <button
                       type="button"
-                      onClick={() => void onUpdateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })}
+                      onClick={() => updateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })}
                       className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1 text-slate-200 hover:border-white/25 cursor-pointer"
                     >
                       <Shield className="h-3 w-3" style={{ color: u.role === 'admin' ? 'var(--brand-primary)' : undefined }} />
@@ -1383,7 +1394,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       <input
                         type="checkbox"
                         checked={u.hasServerAccess}
-                        onChange={(e) => void onUpdateUser(u.id, { hasServerAccess: e.target.checked })}
+                        onChange={(e) => updateUser(u.id, { hasServerAccess: e.target.checked })}
                         className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       {t.adminServerAccess}
@@ -1407,16 +1418,27 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         <QuotaEditor
                           value={quota}
                           t={t}
-                          onChange={(q) => void onUpdateUser(u.id, type === 'movie' ? { movieQuota: q } : { tvQuota: q })}
+                          onChange={(q) => updateUser(u.id, type === 'movie' ? { movieQuota: q } : { tvQuota: q })}
                         />
                       </div>
                     );
                   })}
                 </div>
 
+                {mediaServer !== 'plex' && (
+                  <UserEmailField
+                    key={`${u.id}-${u.email}`}
+                    t={t}
+                    user={u}
+                    onSave={async (email) => {
+                      if (await updateUser(u.id, { email })) notify(fill(t.adminUserEmailSaved, { user: u.username }));
+                    }}
+                  />
+                )}
+
                 <div>
                   <p className="mb-1.5 text-xs font-medium text-slate-300">{t.adminCanRequest}</p>
-                  <PermissionEditor t={t} value={u.permissions} onChange={(p) => void onUpdateUser(u.id, { permissions: p })} />
+                  <PermissionEditor t={t} value={u.permissions} onChange={(p) => updateUser(u.id, { permissions: p })} />
                 </div>
               </div>
             ))}
@@ -1647,6 +1669,43 @@ const QuotaEditor: React.FC<{ value: QuotaSetting; t: TranslationDict; onChange:
         />
         {t.quotaUnlimited}
       </label>
+    </div>
+  );
+};
+
+/** Jellyfin and Emby: the admin enters the user's e-mail address, saved when the field is left or Enter is pressed. */
+const UserEmailField: React.FC<{ t: TranslationDict; user: UserAccount; onSave: (email: string) => Promise<void> }> = ({
+  t,
+  user,
+  onSave,
+}) => {
+  const [value, setValue] = useState(user.email || '');
+  const save = () => {
+    if (value.trim() !== (user.email || '')) void onSave(value.trim());
+  };
+  const id = `user-email-${user.id}`;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-slate-300">
+        {t.adminUserEmail}
+      </label>
+      <input
+        id={id}
+        type="email"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            save();
+          }
+        }}
+        placeholder={t.adminNoEmail}
+        className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0B0F17] px-3 text-xs text-white focus:border-[var(--brand-primary)] focus:outline-none"
+      />
+      {!user.email && <p className="mt-1 text-[11px] text-slate-500">{t.adminUserEmailHelp}</p>}
     </div>
   );
 };
