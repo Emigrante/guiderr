@@ -78,7 +78,7 @@ It runs as a single Docker container, needs no database, and is available in **1
 
 ## Quick start
 
-You need a Linux server (or Docker on another system), a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID is optional.
+You need a Linux server, or Docker on another system such as [Windows with Docker Desktop](docs/GUIDE.md#windows-docker-desktop), a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID is optional.
 
 ### Install script (Linux)
 
@@ -103,6 +103,8 @@ sudo chown 1000:1000 data          # the container runs as UID 1000
 curl -fsSLO https://raw.githubusercontent.com/Emigrante/guiderr/main/docker-compose.yml
 docker compose up -d
 ```
+
+On Windows with Docker Desktop, see [Windows (Docker Desktop)](docs/GUIDE.md#windows-docker-desktop).
 
 Or add it to your own `docker-compose.yml`:
 
@@ -160,7 +162,7 @@ Guiderr does not start after an update? `docker logs Guiderr` (or `journalctl -u
 
 The full guide is in [docs/GUIDE.md](docs/GUIDE.md):
 
-- [Installation](docs/GUIDE.md#installation): Docker Compose, next to existing \*arr containers, Docker CLI, Portainer/Unraid/Synology, building from source, Node.js and systemd
+- [Installation](docs/GUIDE.md#installation): Docker Compose, next to existing \*arr containers, Docker CLI, Portainer/Unraid/Synology, Windows with Docker Desktop, building from source, Node.js and systemd
 - [Environment variables](docs/GUIDE.md#environment-variables) and [storage](docs/GUIDE.md#storage-and-data)
 - [First-time setup](docs/GUIDE.md#first-time-setup) and how a wish flows through the system
 - [E-mail notifications](docs/GUIDE.md#e-mail-notifications): Gmail, SMTP, templates and macros
