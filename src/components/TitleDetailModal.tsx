@@ -340,7 +340,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                   {quota.tail && <span className="text-slate-400"> {quota.tail}</span>}
                 </div>
               ) : (
-                <div className="text-xs text-slate-400">{t.plexAuthDescription}</div>
+                <div className="text-xs text-slate-400">{t.mediaAuthDescription}</div>
               )}
 
               <div className="flex flex-wrap items-center justify-end gap-3">
@@ -352,7 +352,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                     className="rounded-lg px-5 py-2.5 text-xs font-semibold cursor-pointer"
                     style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-contrast)' }}
                   >
-                    {t.signInPlex}
+                    {t.signInMedia}
                   </button>
                 ) : somethingOpen ? (
                   <button

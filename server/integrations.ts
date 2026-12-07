@@ -7,6 +7,7 @@ import { cleanBaseUrl, clearCache, fetchWithTimeout } from './http.ts';
 import { ARR_SERVICES, appendLog, isEndpointReady, type StoredDatabase, type StoredPlexServer } from './store.ts';
 import { testTmdb } from './tmdb.ts';
 import { testTrakt } from './trakt.ts';
+import { refreshJellyfinLikeLibraries, testJellyfinLike } from './jellyfin.ts';
 import { tr, trSystem } from './i18n.ts';
 
 const PLEX_PRODUCT = 'Guiderr';
@@ -57,7 +58,7 @@ export async function pollPlexAuthPin(
 ): Promise<{
   authenticated: boolean;
   user?: {
-    plexId: string;
+    serverUserId: string;
     username: string;
     email: string;
     hasServerAccess: boolean;
@@ -130,12 +131,12 @@ export async function pollPlexAuthPin(
       }));
 
       const configuredMachineId = String(db.integrations.plex.extra?.machineIdentifier || '').trim();
-      if (configuredMachineId && db.ownerPlexId && db.ownerPlexId !== `plex-${plexUser.id}`) {
+      if (configuredMachineId && db.ownerUserId && db.ownerUserId !== `plex-${plexUser.id}`) {
         hasServerAccess = serverResources.some((r) => r.clientIdentifier === configuredMachineId);
       }
     }
   } catch {
-    if (String(db.integrations.plex.extra?.machineIdentifier || '').trim() && db.ownerPlexId) {
+    if (String(db.integrations.plex.extra?.machineIdentifier || '').trim() && db.ownerUserId) {
       hasServerAccess = false;
     }
   }
@@ -143,7 +144,7 @@ export async function pollPlexAuthPin(
   return {
     authenticated: true,
     user: {
-      plexId: `plex-${plexUser.id}`,
+      serverUserId: `plex-${plexUser.id}`,
       username: plexUser.username || plexUser.title || `plex_user_${plexUser.id}`,
       email: plexUser.email || '',
       hasServerAccess,
@@ -177,6 +178,7 @@ async function testPlex(db: StoredDatabase): Promise<{ ok: boolean; message: str
 
 export async function testServiceConnection(service: ServiceKey, db: StoredDatabase): Promise<{ ok: boolean; message: string }> {
   if (service === 'plex') return testPlex(db);
+  if (service === 'jellyfin' || service === 'emby') return testJellyfinLike(db, service);
   if (service === 'tmdb') {
     if (!decryptSecret(db.integrations.tmdb.secretEncrypted)) return { ok: false, message: trSystem('apiKeyMissing') };
     return testTmdb(db);
@@ -288,7 +290,13 @@ export function createNotificationForRequestEvent(
  * not emptied from here: that would also drop everything else that is missing, e.g. from a disk that
  * is not mounted. Returns false when Plex is not set up or did not answer.
  */
-export async function refreshPlexLibraries(db: StoredDatabase, type: MediaRequest['mediaType']): Promise<boolean> {
+/** Asks the media server to scan its libraries after a title's files were deleted. */
+export async function refreshMediaLibraries(db: StoredDatabase, type: MediaRequest['mediaType']): Promise<boolean> {
+  if (db.mediaServer === 'jellyfin' || db.mediaServer === 'emby') return refreshJellyfinLikeLibraries(db, db.mediaServer);
+  return refreshPlexLibraries(db, type);
+}
+
+async function refreshPlexLibraries(db: StoredDatabase, type: MediaRequest['mediaType']): Promise<boolean> {
   const base = cleanBaseUrl(db.integrations.plex.url);
   const token = decryptSecret(db.integrations.plex.secretEncrypted);
   if (!base || !token) return false;

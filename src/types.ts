@@ -11,7 +11,13 @@ export type RequestStatus = 'pending' | 'approved' | 'downloading' | 'available'
 /** Integrations that are Sonarr/Radarr instances (regular and 4K). */
 export type ArrServiceKey = 'sonarr' | 'sonarr4k' | 'radarr' | 'radarr4k';
 
-export type ServiceKey = 'plex' | 'tmdb' | 'trakt' | ArrServiceKey;
+/** The media server the users sign in with. Each installation uses one. */
+export type MediaServerType = 'plex' | 'jellyfin' | 'emby';
+
+/** Jellyfin and Emby: the same API, sign-in with username and password on the server. */
+export type JellyfinLikeType = Exclude<MediaServerType, 'plex'>;
+
+export type ServiceKey = MediaServerType | 'tmdb' | 'trakt' | ArrServiceKey;
 
 export type QuotaPeriod = 'day' | 'week' | 'month' | 'year';
 
@@ -32,12 +38,14 @@ export interface RequestPermissions {
 
 export interface UserAccount {
   id: string;
-  plexId: string;
+  /** The account on the media server: plex-<id>, jellyfin-<id> or emby-<id>. */
+  serverUserId: string;
   username: string;
   email: string;
   avatarInitials: string;
   role: UserRole;
-  hasPlexServerAccess: boolean;
+  /** Turned off by the admin: the user may not sign in. */
+  hasServerAccess: boolean;
   /** Personal language override. null = follow the system language chosen by the admin. */
   language: LanguageCode | null;
   movieQuota: QuotaSetting;
@@ -218,6 +226,8 @@ export interface DiscoveredPlexServer {
 
 export interface IntegrationsPublicView {
   plex: ServiceEndpointView;
+  jellyfin: ServiceEndpointView;
+  emby: ServiceEndpointView;
   tmdb: ServiceEndpointView;
   trakt: ServiceEndpointView;
   sonarr: ServiceEndpointView;
@@ -251,7 +261,7 @@ export interface ArrOptions {
 export interface OperationalLog {
   id: string;
   level: 'info' | 'warn' | 'error';
-  source: 'plex' | 'tmdb' | 'trakt' | 'sonarr' | 'radarr' | 'ntfy' | 'email' | 'auth' | 'system';
+  source: MediaServerType | 'tmdb' | 'trakt' | 'sonarr' | 'radarr' | 'ntfy' | 'email' | 'auth' | 'system';
   message: string;
   createdAt: string;
 }
@@ -293,6 +303,8 @@ export interface UpdateInfo {
 export interface BootstrapPayload {
   currentUser: UserAccount | null;
   ownerClaimed: boolean;
+  /** The media server of this installation; null until the first admin has signed in. */
+  mediaServer: MediaServerType | null;
   discoveredPlexServers: DiscoveredPlexServer[];
   branding: BrandingConfig;
   settings: SystemSettings;
@@ -321,8 +333,8 @@ export interface SeerrUserPreview {
   seerrId: number;
   username: string;
   email: string;
-  /** Only Plex accounts can sign in to Guiderr. */
-  plexUser: boolean;
+  /** Has an account on this installation's media server, so can sign in to Guiderr. */
+  serverUser: boolean;
   requestCount: number;
   /** Requests from this user that are already in Guiderr. */
   importedCount: number;

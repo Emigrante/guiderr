@@ -4,6 +4,7 @@ import { cleanBaseUrl, fetchWithTimeout, HttpError, mapLimit } from './http.ts';
 import { ALL_PERMISSIONS, UNLIMITED_QUOTA, isEndpointReady, type StoredDatabase } from './store.ts';
 import { getDetails, isTmdbReady } from './tmdb.ts';
 import { trSystem } from './i18n.ts';
+import { serverUserIdFor } from '../src/utils/mediaServer.ts';
 import { addressCandidates, findAddress, type ContainerGuess, type HostEnv } from './docker.ts';
 
 /**
@@ -24,6 +25,9 @@ interface SeerrUser {
   id: number;
   email?: string;
   plexUsername?: string | null;
+  /** Jellyseerr: the Jellyfin or Emby account (userType 3 or 4). */
+  jellyfinUserId?: string | null;
+  jellyfinUsername?: string | null;
   username?: string | null;
   displayName?: string;
   plexId?: number | null;
@@ -158,26 +162,36 @@ async function fetchAll<T>(conn: SeerrConnection, path: string): Promise<T[]> {
 }
 
 function seerrName(u: SeerrUser): string {
-  return (u.plexUsername || u.username || u.displayName || u.email || `seerr_user_${u.id}`).trim();
+  return (u.plexUsername || u.jellyfinUsername || u.username || u.displayName || u.email || `seerr_user_${u.id}`).trim();
 }
 
-/** The Guiderr user that already belongs to this Seerr user, if any (same Plex account, else same name or e-mail). */
+/**
+ * The Seerr user's account on this installation's media server, as Guiderr writes it (plex-…, jellyfin-…,
+ * emby-…), or null when they have none and so can not sign in here. Jellyseerr keeps Emby ids in
+ * jellyfinUserId too, and tells them apart with userType.
+ */
+function serverUserIdOf(db: StoredDatabase, u: SeerrUser): string | null {
+  const media = db.mediaServer || 'plex';
+  if (media === 'plex') return u.plexId ? serverUserIdFor('plex', u.plexId) : null;
+  if (!u.jellyfinUserId) return null;
+  if (u.userType === 3 && media !== 'jellyfin') return null;
+  if (u.userType === 4 && media !== 'emby') return null;
+  return serverUserIdFor(media, u.jellyfinUserId);
+}
+
+/** The Guiderr user that already belongs to this Seerr user, if any (same server account, else same name or e-mail). */
 function findExistingUser(db: StoredDatabase, u: SeerrUser): UserAccount | undefined {
-  const plexId = u.plexId ? `plex-${u.plexId}` : null;
+  const serverUserId = serverUserIdOf(db, u);
   const name = seerrName(u).toLowerCase();
   const email = (u.email || '').trim().toLowerCase();
   return (
     db.users.find((x) => x.seerrUserId === u.id) ||
-    (plexId ? db.users.find((x) => x.plexId === plexId) : undefined) ||
+    (serverUserId ? db.users.find((x) => x.serverUserId === serverUserId) : undefined) ||
     db.users.find((x) => x.username.toLowerCase() === name) ||
     (email ? db.users.find((x) => x.email && x.email.toLowerCase() === email) : undefined)
   );
 }
 
-/** Only Plex accounts can sign in to Guiderr. */
-function isPlexUser(u: SeerrUser): boolean {
-  return Boolean(u.plexId);
-}
 
 export async function previewSeerrUsers(db: StoredDatabase, input: SeerrConnection): Promise<SeerrUserPreview[]> {
   const conn = await connectSeerr(input);
@@ -203,7 +217,7 @@ export async function previewSeerrUsers(db: StoredDatabase, input: SeerrConnecti
         seerrId: u.id,
         username: seerrName(u),
         email: u.email || '',
-        plexUser: isPlexUser(u),
+        serverUser: serverUserIdOf(db, u) !== null,
         requestCount: c.total,
         importedCount: c.imported,
         existingUserId: existing?.id ?? null,
@@ -279,21 +293,22 @@ export async function importFromSeerr(
   // Users first, so the requests can point to them.
   const userBySeerrId = new Map<number, UserAccount>();
   for (const u of users) {
-    if (!wanted.has(u.id) || !isPlexUser(u)) continue;
+    const serverUserId = serverUserIdOf(db, u);
+    if (!wanted.has(u.id) || !serverUserId) continue;
     let user = findExistingUser(db, u);
     if (user) {
       result.usersLinked++;
     } else {
-      const isOwner = db.ownerPlexId === `plex-${u.plexId}`;
+      const isOwner = db.ownerUserId === serverUserId;
       const username = seerrName(u);
       user = {
         id: `usr-seerr-${u.id}-${Date.now().toString(36)}`,
-        plexId: `plex-${u.plexId}`,
+        serverUserId,
         username,
         email: u.email || '',
         avatarInitials: username.slice(0, 2).toUpperCase(),
         role: isOwner ? 'admin' : 'user',
-        hasPlexServerAccess: true,
+        hasServerAccess: true,
         language: null,
         movieQuota: { ...(isOwner ? UNLIMITED_QUOTA : db.settings.defaultMovieQuota) },
         tvQuota: { ...(isOwner ? UNLIMITED_QUOTA : db.settings.defaultTvQuota) },

@@ -1,0 +1,124 @@
+# Tests Guiderr against real media servers, and the move from 1.x:
+#
+#   build      type check and production build
+#   jellyfin   a fresh Jellyfin in Docker: first-run wizard, an admin and an ordinary user, then every way of
+#   emby       signing in to a fresh Guiderr (first admin, users, Quick Connect, refused sign-ins), the
+#              connection test, API key, library scan and turning off a user's access
+#   migration  a store from Guiderr 1.x (Plex only) carries over: owner, users, sessions and settings
+#
+# The scripts are in .github/scripts.
+name: Test media servers
+
+on:
+  push:
+    branches: [main, utvikling]
+    paths: [server.ts, server/**, src/**, package.json, package-lock.json, .github/scripts/**, .github/workflows/test-media-servers.yml]
+  pull_request:
+    paths: [server.ts, server/**, src/**, package.json, package-lock.json, .github/scripts/**, .github/workflows/test-media-servers.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # -e and pipefail
+
+env:
+  GUIDERR_UPDATE_CHECK: 'false'
+  NODE_ENV: production
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_ENV: development
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Build
+        run: npm run build
+
+  media-server:
+    name: ${{ matrix.server }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - server: jellyfin
+            image: jellyfin/jellyfin:latest
+          - server: emby
+            image: emby/embyserver:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_ENV: development
+      - run: npm run build
+      - name: Start ${{ matrix.server }}
+        run: docker run -d --name media -p 8096:8096 ${{ matrix.image }}
+      - name: First-run wizard and users
+        run: node .github/scripts/media-server-test.mjs setup ${{ matrix.server }} http://127.0.0.1:8096
+      - name: Start Guiderr
+        run: |
+          PORT=3000 nohup node server.ts > guiderr.log 2>&1 &
+          for _ in $(seq 60); do
+            curl -fsS http://127.0.0.1:3000/api/bootstrap > /dev/null && exit 0
+            sleep 1
+          done
+          cat guiderr.log
+          exit 1
+      - name: Sign-ins and server connection
+        run: node .github/scripts/media-server-test.mjs guiderr ${{ matrix.server }} http://127.0.0.1:8096 http://127.0.0.1:3000
+      - name: Logs
+        if: failure()
+        run: |
+          echo "--- Guiderr ---"; cat guiderr.log || true
+          echo "--- ${{ matrix.server }} ---"; docker logs media 2>&1 | tail -150 || true
+
+  migration:
+    name: from 1.x
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_ENV: development
+      - run: npm run build
+      - name: A fresh store, made old
+        run: |
+          start() {
+            PORT=3000 nohup node server.ts >> guiderr.log 2>&1 &
+            echo $! > guiderr.pid
+            for _ in $(seq 60); do
+              curl -fsS http://127.0.0.1:3000/api/bootstrap > /dev/null && return 0
+              sleep 1
+            done
+            cat guiderr.log
+            return 1
+          }
+          start
+          kill "$(cat guiderr.pid)"
+          sleep 2
+          node .github/scripts/migration-test.mjs make-old
+          start
+      - name: Carried over
+        run: node .github/scripts/migration-test.mjs check http://127.0.0.1:3000
+      - name: Logs
+        if: failure()
+        run: cat guiderr.log || true

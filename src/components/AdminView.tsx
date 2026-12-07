@@ -25,6 +25,7 @@ import type {
   EmailSettingsView,
   IntegrationsPublicView,
   LanguageCode,
+  MediaServerType,
   OperationalLog,
   QuotaPeriod,
   QuotaSetting,
@@ -37,6 +38,7 @@ import type {
 import { SUPPORTED_LANGUAGES, clockOptions, fill, formatServerText, type TranslationDict } from '../i18n/translations';
 import { RichText } from '../i18n/RichText';
 import { extractPaletteFromImageDataUrl } from '../utils/paletteExtractor';
+import { MEDIA_SERVER_EXAMPLE_URLS, MEDIA_SERVER_NAMES } from '../utils/mediaServer';
 import { periodLabel } from '../utils/quota';
 import { EmailSettingsPanel } from './EmailSettingsPanel';
 import { SeerrImportPanel } from './SeerrImportPanel';
@@ -49,6 +51,8 @@ interface AdminViewProps {
   integrations: IntegrationsPublicView | null;
   discoveredPlexServers: DiscoveredPlexServer[];
   ownerClaimed: boolean;
+  /** The installation's media server: decides which server card is shown. */
+  mediaServer: MediaServerType;
   branding: BrandingConfig;
   settings: SystemSettings;
   appInfo: BootstrapPayload['appInfo'];
@@ -119,6 +123,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   integrations,
   discoveredPlexServers,
   ownerClaimed,
+  mediaServer,
   branding,
   settings,
   appInfo,
@@ -176,6 +181,20 @@ export const AdminView: React.FC<AdminViewProps> = ({
     savedPlex?.extra?.machineIdentifier,
     savedPlex?.extra?.clientId,
   ]);
+
+  // Jellyfin or Emby (the installation uses one; Plex has its own card above)
+  const mediaName = MEDIA_SERVER_NAMES[mediaServer];
+  const jellyfinLike = mediaServer === 'jellyfin' || mediaServer === 'emby' ? mediaServer : null;
+  const savedMedia = jellyfinLike ? integrations?.[jellyfinLike] : undefined;
+  const [mediaUrl, setMediaUrl] = useState(savedMedia?.url || '');
+  const [mediaKey, setMediaKey] = useState('');
+  const [mediaServerName, setMediaServerName] = useState(String(savedMedia?.extra?.serverName || ''));
+  useEffect(() => {
+    if (!savedMedia) return;
+    setMediaUrl(savedMedia.url || '');
+    setMediaServerName(String(savedMedia.extra?.serverName || ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedMedia?.url, savedMedia?.extra?.serverName]);
 
   // TMDB
   const [tmdbEnabled, setTmdbEnabled] = useState(integrations?.tmdb.enabled ?? false);
@@ -239,13 +258,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   // Branding state
   const [appName, setAppName] = useState(branding.appName);
-  const [serverName, setServerName] = useState(branding.serverName || String(integrations?.plex.extra?.serverName || 'Plex'));
+  const [serverName, setServerName] = useState(branding.serverName || String(integrations?.[mediaServer].extra?.serverName || MEDIA_SERVER_NAMES[mediaServer]));
   const [previewLogo, setPreviewLogo] = useState<string | null>(branding.logoDataUrl);
   const [previewPalette, setPreviewPalette] = useState(branding.palette);
 
   useEffect(() => {
     setAppName(branding.appName);
-    setServerName(branding.serverName || 'Plex');
+    setServerName(branding.serverName || MEDIA_SERVER_NAMES[mediaServer]);
     setPreviewLogo(branding.logoDataUrl);
     setPreviewPalette(branding.palette);
   }, [branding]);
@@ -278,14 +297,25 @@ export const AdminView: React.FC<AdminViewProps> = ({
         })
       );
       await onSaveIntegrations({
-        plex: {
-          enabled: plexEnabled,
-          url: plexUrl,
-          ...(plexKey ? { apiKey: plexKey } : {}),
-          serverName: plexServerName,
-          machineIdentifier: plexMachineId,
-          clientId: plexClientId,
-        },
+        ...(jellyfinLike
+          ? {
+              [jellyfinLike]: {
+                enabled: true,
+                url: mediaUrl,
+                ...(mediaKey ? { apiKey: mediaKey } : {}),
+                serverName: mediaServerName,
+              },
+            }
+          : {
+              plex: {
+                enabled: plexEnabled,
+                url: plexUrl,
+                ...(plexKey ? { apiKey: plexKey } : {}),
+                serverName: plexServerName,
+                machineIdentifier: plexMachineId,
+                clientId: plexClientId,
+              },
+            }),
         tmdb: {
           enabled: tmdbEnabled,
           ...(tmdbKey ? { apiKey: tmdbKey } : {}),
@@ -306,6 +336,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         },
       });
       setPlexKey('');
+      setMediaKey('');
       setTmdbKey('');
       setTraktKey('');
       setFcmKey('');
@@ -361,10 +392,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setPreviewLogo(null);
     setPreviewPalette(defaultPalette);
     setAppName('Guiderr');
-    setServerName('Plex');
+    setServerName(MEDIA_SERVER_NAMES[mediaServer]);
     await onSaveBranding({
       appName: 'Guiderr',
-      serverName: 'Plex',
+      serverName: MEDIA_SERVER_NAMES[mediaServer],
       logoDataUrl: null,
       palette: defaultPalette,
     });
@@ -444,8 +475,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-xs shrink-0">
-              <span className={integrations?.plex.url ? 'text-emerald-400' : 'text-slate-400'}>
-                Plex: {integrations?.plex.url ? t.adminStatusConfigured : t.adminStatusWaiting}
+              <span className={integrations?.[mediaServer].url ? 'text-emerald-400' : 'text-slate-400'}>
+                {mediaName}: {integrations?.[mediaServer].url ? t.adminStatusConfigured : t.adminStatusWaiting}
               </span>
               <span className={integrations?.tmdb.hasSecret ? 'text-emerald-400' : 'text-slate-400'}>
                 TMDB: {integrations?.tmdb.hasSecret ? t.adminStatusConfigured : t.adminStatusWaiting}
@@ -457,7 +488,67 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Plex */}
+            {jellyfinLike ? (
+            <div className="rounded-xl border border-white/[0.08] bg-[#131924] p-5 space-y-4">
+              <div>
+                <h3 className="font-display text-base font-semibold text-white">{mediaName}</h3>
+                <p className="text-xs text-slate-400">{savedMedia?.lastMessage || t.adminNotTested}</p>
+              </div>
+              <p className="text-xs text-slate-400">{t.adminMediaServerFixed}</p>
+              <div className="space-y-3">
+                <div>
+                  <label htmlFor="media-server-url" className="block text-xs text-slate-400 mb-1">
+                    {t.adminServerUrl}
+                  </label>
+                  <input
+                    id="media-server-url"
+                    type="url"
+                    value={mediaUrl}
+                    onChange={(e) => setMediaUrl(e.target.value)}
+                    placeholder={MEDIA_SERVER_EXAMPLE_URLS[mediaServer]}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="media-server-key" className="block text-xs text-slate-400 mb-1">
+                    {t.adminMediaApiKey} {savedMedia?.hasSecret ? `(${savedMedia.maskedSecret})` : ''}
+                  </label>
+                  <input
+                    id="media-server-key"
+                    type="password"
+                    value={mediaKey}
+                    onChange={(e) => setMediaKey(e.target.value)}
+                    placeholder={savedMedia?.hasSecret ? t.keepKeyPlaceholder : ''}
+                    className={inputClass}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">{t.adminMediaApiKeyHelp}</p>
+                </div>
+                <div>
+                  <label htmlFor="media-server-name" className="block text-xs text-slate-400 mb-1">
+                    {t.serverNameLabel}
+                  </label>
+                  <input
+                    id="media-server-name"
+                    type="text"
+                    value={mediaServerName}
+                    onChange={(e) => setMediaServerName(e.target.value)}
+                    placeholder={mediaName}
+                    className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0B0F17] px-3 text-xs text-white focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await onTestService(mediaServer, { url: mediaUrl, apiKey: mediaKey });
+                  notify(`${mediaName}: ${res.message}${res.unsaved ? ` ${t.unsavedTestNote}` : ''}`, res.ok);
+                }}
+                className="rounded-lg border border-white/[0.12] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.05] cursor-pointer"
+              >
+                {t.testConnection}
+              </button>
+            </div>
+            ) : (
             <div className="rounded-xl border border-white/[0.08] bg-[#131924] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -635,6 +726,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 </button>
               </div>
             </div>
+            )}
 
             {/* TMDB */}
             <div className="rounded-xl border border-white/[0.08] bg-[#131924] p-5 space-y-4">
@@ -933,7 +1025,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {activeTab === 'email' && (
         <EmailSettingsPanel
           email={email}
-          serverName={branding.serverName}
+          serverName={branding.serverName || MEDIA_SERVER_NAMES[mediaServer]}
           appName={branding.appName}
           logoDataUrl={branding.emailLogoDataUrl || (branding.logoDataUrl?.startsWith('data:image/svg') ? null : branding.logoDataUrl)}
           t={t}
@@ -980,7 +1072,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   type="text"
                   value={serverName}
                   onChange={(e) => setServerName(e.target.value)}
-                  placeholder="Plex"
+                  placeholder={MEDIA_SERVER_NAMES[mediaServer]}
                   className="h-10 flex-1 rounded-lg border border-white/[0.1] bg-[#0B0F17] px-3.5 text-sm text-white focus:border-[var(--brand-primary)] focus:outline-none"
                 />
                 <button
@@ -1134,7 +1226,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               />
             </p>
             <div className="space-y-2.5">
-              {(['sonarr', 'radarr', 'plex'] as const).map((src) => {
+              {(['sonarr', 'radarr', mediaServer] as const).map((src) => {
                 const url = `${originUrl}/api/webhooks/${src}`;
                 return (
                   <div
@@ -1290,8 +1382,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <label className="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={u.hasPlexServerAccess}
-                        onChange={(e) => void onUpdateUser(u.id, { hasPlexServerAccess: e.target.checked })}
+                        checked={u.hasServerAccess}
+                        onChange={(e) => void onUpdateUser(u.id, { hasServerAccess: e.target.checked })}
                         className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       {t.adminServerAccess}

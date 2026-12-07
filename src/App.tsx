@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe } from 'lucide-react';
 import type {
   AppNotification,
@@ -9,6 +9,7 @@ import type {
   IntegrationsPublicView,
   LanguageCode,
   MediaRequest,
+  MediaServerType,
   MediaType,
   OperationalLog,
   ServiceKey,
@@ -16,7 +17,8 @@ import type {
   UserAccount,
   UpdateInfo,
 } from './types';
-import { SUPPORTED_LANGUAGES, TRANSLATIONS, setTimeFormat } from './i18n/translations';
+import { SUPPORTED_LANGUAGES, TRANSLATIONS, setTimeFormat, withMediaServer } from './i18n/translations';
+import { mediaServerName } from './utils/mediaServer';
 import { applyBrandPaletteToDocument } from './utils/paletteExtractor';
 import { TopNav, type ActiveView } from './components/TopNav';
 import { GuideView } from './components/GuideView';
@@ -78,6 +80,7 @@ export default function App() {
 
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [ownerClaimed, setOwnerClaimed] = useState<boolean>(true);
+  const [mediaServer, setMediaServer] = useState<MediaServerType | null>(null);
   const [discoveredPlexServers, setDiscoveredPlexServers] = useState<DiscoveredPlexServer[]>([]);
   const [branding, setBranding] = useState<BrandingConfig>({
     appName: 'Guiderr',
@@ -118,7 +121,13 @@ export default function App() {
 
   // Personal choice > the user's saved choice > the system language set by the admin.
   const language: LanguageCode = personalLanguage ?? currentUser?.language ?? settings.defaultLanguage;
-  const t = TRANSLATIONS[language] || TRANSLATIONS.en;
+  const baseTexts = TRANSLATIONS[language] || TRANSLATIONS.en;
+  // {media} in the texts is the installation's media server. Before one is chosen, "Sign in with …" is just "Sign in".
+  const t = useMemo(() => {
+    const filled = withMediaServer(baseTexts, mediaServerName(mediaServer));
+    return mediaServer ? filled : { ...filled, signInMedia: filled.signInButton };
+  }, [baseTexts, mediaServer]);
+  const textsFor = useCallback((media: MediaServerType) => withMediaServer(baseTexts, mediaServerName(media)), [baseTexts]);
   // Applied during render so every time shown below uses the chosen 12/24-hour clock.
   setTimeFormat(settings.timeFormat || '24h');
 
@@ -169,6 +178,7 @@ export default function App() {
       if (reloadIfOutdated(data.appInfo.frontendBuild)) return;
       setCurrentUser(data.currentUser);
       setOwnerClaimed(data.ownerClaimed);
+      setMediaServer(data.mediaServer ?? null);
       setDiscoveredPlexServers(data.discoveredPlexServers || []);
       setBranding(data.branding);
       applyBrandPaletteToDocument(data.branding.palette);
@@ -246,7 +256,7 @@ export default function App() {
     }
   };
 
-  const handlePlexAuthSuccess = async (sessionId: string) => {
+  const handleAuthSuccess = async (sessionId: string, media: MediaServerType) => {
     localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
     localStorage.removeItem(LOGGED_OUT_KEY);
     // The language picked before the admin existed became the system language; follow it from now on.
@@ -255,7 +265,7 @@ export default function App() {
       setPersonalLanguage(null);
     }
     await fetchBootstrap();
-    showToast(t.plexAccessGranted);
+    showToast(textsFor(media).mediaAccessGranted);
   };
 
   const handleLogout = async () => {
@@ -521,7 +531,7 @@ export default function App() {
               className="rounded-lg px-4 py-2 text-xs font-semibold shrink-0 cursor-pointer"
               style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-contrast)' }}
             >
-              {t.signInPlex}
+              {t.signInMedia}
             </button>
           </div>
         )}
@@ -561,20 +571,20 @@ export default function App() {
                 <p className="text-[11px] text-slate-500">{t.firstSetupLanguageHint}</p>
               </div>
             )}
-            <p className="text-sm text-slate-300">{t.plexAuthDescription}</p>
+            <p className="text-sm text-slate-300">{ownerClaimed ? t.mediaAuthDescription : t.chooseMediaServerHint}</p>
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
               className="rounded-lg px-5 py-2.5 text-sm font-semibold cursor-pointer"
               style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-contrast)' }}
             >
-              {t.signInPlex}
+              {t.signInMedia}
             </button>
           </div>
         ) : activeView === 'guide' ? (
           <GuideView
             language={language}
-            serverName={branding.serverName}
+            serverName={branding.serverName || mediaServerName(mediaServer)}
             t={t}
             requestHeaders={requestHeaders}
             onSelectTitle={(type, tmdbId) => setSelectedTitle({ type, tmdbId })}
@@ -614,6 +624,7 @@ export default function App() {
             integrations={integrations}
             discoveredPlexServers={discoveredPlexServers}
             ownerClaimed={ownerClaimed}
+            mediaServer={mediaServer || 'plex'}
             branding={branding}
             settings={settings}
             appInfo={appInfo}
@@ -645,7 +656,7 @@ export default function App() {
           type={selectedTitle.type}
           tmdbId={selectedTitle.tmdbId}
           language={language}
-          serverName={branding.serverName}
+          serverName={branding.serverName || mediaServerName(mediaServer)}
           currentUser={currentUser}
           capabilities={capabilities}
           t={t}
@@ -661,7 +672,8 @@ export default function App() {
 
       {authModalOpen && (
         <AuthModal
-          t={t}
+          textsFor={textsFor}
+          mediaServer={mediaServer}
           language={language}
           branding={branding}
           currentUser={currentUser}
@@ -669,7 +681,7 @@ export default function App() {
           hasDemoUsers={!import.meta.env.PROD && !ownerClaimed}
           onClose={() => setAuthModalOpen(false)}
           onDemoLogin={handleDemoLogin}
-          onPlexAuthSuccess={(sid) => void handlePlexAuthSuccess(sid)}
+          onAuthSuccess={(sid, media) => void handleAuthSuccess(sid, media)}
         />
       )}
 
