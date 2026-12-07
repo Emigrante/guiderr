@@ -21,6 +21,7 @@ The Docker image is built automatically and published to the GitHub Container Re
   - [Next to Plex and the \*arrs in an existing `docker-compose.yml`](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)
   - [Docker CLI](#docker-cli)
   - [Portainer, Unraid or Synology](#portainer-unraid-or-synology)
+  - [Windows (Docker Desktop)](#windows-docker-desktop)
   - [Build the image yourself](#build-the-image-yourself)
   - [Without Docker (Node.js)](#without-docker-nodejs)
 - [Environment variables](#environment-variables)
@@ -335,6 +336,61 @@ Add `--network media_net` if Plex and the \*arrs run on their own Docker network
 3. **Deploy** and open `http://<nas-ip>:3000`.
 
 To update in Portainer, open the stack and choose *Update the stack* with *Re-pull image* switched on.
+
+---
+
+### Windows (Docker Desktop)
+
+Guiderr runs on Windows 10 and 11 with [Docker Desktop](https://www.docker.com/products/docker-desktop/). Docker Desktop runs Linux containers through WSL 2, so it uses the same image as on Linux. The [install script](#install-script-linux) is for Linux only and is not needed here.
+
+1. **Install Docker Desktop** and keep the default *Use WSL 2* setting. Docker Desktop installs WSL 2 itself if needed; virtualisation must be turned on in the BIOS/UEFI, which it is on most PCs. Start Docker Desktop and wait until it says *Engine running*.
+2. **Create a folder and get `docker-compose.yml`** in PowerShell:
+   ```powershell
+   mkdir C:\Guiderr\data
+   cd C:\Guiderr
+   curl.exe -fsSLO https://raw.githubusercontent.com/Emigrante/guiderr/main/docker-compose.yml
+   ```
+   Unlike on Linux, the `data` folder needs no `chown`: Docker Desktop lets the container write to folders on the Windows disk.
+3. **Choose port, time zone and language** *(optional)* in a file `C:\Guiderr\.env`, next to `docker-compose.yml`:
+   ```ini
+   PORT=3000
+   TZ=Europe/London
+   GUIDERR_LANGUAGE=en
+   ```
+   `TZ` takes the Linux name of the time zone (`Europe/Oslo`, `America/New_York` …), not the Windows name. Without `.env` the port is 3000 and the time zone `Europe/Oslo`.
+4. **Start Guiderr:**
+   ```powershell
+   docker compose up -d
+   docker logs -f Guiderr   # Ctrl+C to stop following the log
+   ```
+5. **Open** `http://localhost:3000` on the PC, and continue with [First-time setup](#first-time-setup). Other devices use the PC's LAN address, such as `http://192.168.1.20:3000` (`ipconfig` shows it). If they cannot connect, allow *Docker Desktop Backend* through Windows Defender Firewall for private networks, or add a rule for the port:
+   ```powershell
+   # PowerShell as administrator
+   New-NetFirewallRule -DisplayName "Guiderr" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+   ```
+
+**Services on the same PC.** Inside the container, `localhost` is the container itself. Sonarr, Radarr, Plex, Jellyfin or Emby installed directly on Windows are reached at `http://host.docker.internal:<port>`, for example `http://host.docker.internal:8989` for Sonarr or `http://host.docker.internal:8096` for Jellyfin, or at the PC's LAN address. For Sonarr and Radarr Guiderr tries `host.docker.internal` by itself; for Jellyfin and Emby, enter the address at the first sign-in. If they run in Docker Desktop too, put them on the same Docker network as Guiderr and use the container names ([see above](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)).
+
+**Starting with Windows.** The container has `restart: unless-stopped`, so it starts again whenever Docker Desktop starts. Turn on *Settings → General → Start Docker Desktop when you sign in to your computer*. Docker Desktop starts when someone signs in to Windows, so Guiderr is not running on a PC that is switched on but not signed in.
+
+**Updating** works as on Linux ([Updating](#updating)), in PowerShell in `C:\Guiderr`:
+```powershell
+docker compose pull
+docker compose up -d
+```
+
+**Backup** in PowerShell:
+```powershell
+cd C:\Guiderr
+docker compose stop
+Compress-Archive -Path data -DestinationPath "guiderr-backup-$(Get-Date -Format yyyy-MM-dd).zip"
+docker compose start
+```
+To restore, stop the container, unpack the archive so that `C:\Guiderr\data` contains `store.json` and `.instance-secret`, and start it again.
+
+**Notes:**
+- The image is built for x64 (`amd64`), as almost all Windows PCs are. On Windows on ARM (such as Snapdragon laptops) Docker Desktop emulates it, which works but is slower.
+- Guiderr also runs on Windows without Docker, with Node.js: see [Without Docker (Node.js)](#without-docker-nodejs). It then runs only while the PowerShell window is open, unless you set it up as a service yourself (for example with [NSSM](https://nssm.cc/) or `pm2`).
 
 ---
 
