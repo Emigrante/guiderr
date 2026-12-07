@@ -452,7 +452,10 @@ export interface TitleDetails {
   rating?: number;
   status?: string;
   seasons?: Array<{ seasonNumber: number; episodeCount: number; name?: string; airDate?: string }>;
+  /** Movies: downloaded. Series: in Sonarr. */
   onServer: { hd: boolean; '4k': boolean };
+  /** Movies in Radarr that are not downloaded yet. */
+  comingToServer?: { hd: boolean; '4k': boolean };
   /** Series: seasons already monitored in Sonarr (regular / 4K). */
   serverSeasons?: { hd: number[]; '4k': number[] };
   releaseDate?: string;

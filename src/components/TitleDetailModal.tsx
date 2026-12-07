@@ -64,7 +64,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   /** Is there anything left to wish for in this quality? */
   const openFor = (d: TitleDetails, q: Quality) => {
     if (!qualityAllowed(q)) return false;
-    if (type === 'movie') return !d.onServer[q] && !(d.existingRequest && d.existingRequest.is4k === (q === '4k'));
+    if (type === 'movie') return !d.onServer[q] && !d.comingToServer?.[q] && !(d.existingRequest && d.existingRequest.is4k === (q === '4k'));
     const blocked = blockedSeasons(d, q);
     return (d.seasons || []).some((s) => !blocked.has(s.seasonNumber));
   };
@@ -105,7 +105,13 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   const quota = currentUser ? quotaDisplay(currentUser, type, t) : null;
   const mayWishAtAll = qualityAllowed('hd') || qualityAllowed('4k');
   const somethingOpen = details ? openFor(details, 'hd') || openFor(details, '4k') : false;
-  const fullyOnServer = details ? (details.onServer.hd || details.onServer['4k']) && !somethingOpen : false;
+  const anyOnServer = details ? details.onServer.hd || details.onServer['4k'] : false;
+  /** A movie Radarr is still waiting for, in a quality that is not on the server yet. */
+  const coming = details?.comingToServer;
+  const comingHd = Boolean(coming?.hd && !details?.onServer.hd);
+  const coming4k = Boolean(coming?.['4k'] && !details?.onServer['4k']);
+  const comingLabel = formatServerText(t.comingToServer, serverName) + (coming4k && !comingHd ? ' · 4K' : '');
+  const fullyOnServer = details ? (anyOnServer || comingHd || coming4k) && !somethingOpen : false;
 
   const chooseQuality = (q: Quality) => {
     setQuality(q);
@@ -222,6 +228,12 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                     <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       4K
+                    </span>
+                  )}
+                  {(comingHd || coming4k) && (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white">
+                      <Clock className="h-3.5 w-3.5" />
+                      {comingLabel}
                     </span>
                   )}
                 </div>
@@ -382,10 +394,15 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                     {t.requestAlreadySent} · {statusText(details.existingRequest, t)}
                     {details.existingRequest.is4k ? ' · 4K' : ''}
                   </span>
-                ) : fullyOnServer ? (
+                ) : fullyOnServer && anyOnServer ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
                     <CheckCircle2 className="h-4 w-4" />
                     {formatServerText(t.alreadyOnServer, serverName)}
+                  </span>
+                ) : fullyOnServer ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                    <Clock className="h-4 w-4" />
+                    {comingLabel}
                   </span>
                 ) : null}
               </div>

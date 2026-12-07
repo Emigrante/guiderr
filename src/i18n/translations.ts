@@ -144,6 +144,7 @@ export interface TranslationDict extends AdminTranslationDict {
   qualityStandard: string;
   quality4k: string;
   alreadyOnServer: string;
+  comingToServer: string;
   requestAlreadySent: string;
   requestQuotaExhausted: string;
   requestSentToast: string;
@@ -405,6 +406,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Finnes allerede på {server}',
+    comingToServer: 'Kommer til {server}',
     requestAlreadySent: 'Ønske registrert',
     requestQuotaExhausted: 'Kvote oppbrukt',
     requestSentToast: 'Ønske sendt',
@@ -657,6 +659,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Finns redan på {server}',
+    comingToServer: 'Kommer till {server}',
     requestAlreadySent: 'Önskemål registrerat',
     requestQuotaExhausted: 'Kvoten är slut',
     requestSentToast: 'Önskemål skickat',
@@ -909,6 +912,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Findes allerede på {server}',
+    comingToServer: 'Kommer til {server}',
     requestAlreadySent: 'Ønske registreret',
     requestQuotaExhausted: 'Kvote opbrugt',
     requestSentToast: 'Ønske sendt',
@@ -1161,6 +1165,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Vakio',
     quality4k: '4K',
     alreadyOnServer: 'Löytyy jo palvelimelta {server}',
+    comingToServer: 'Tulossa palvelimelle {server}',
     requestAlreadySent: 'Toive rekisteröity',
     requestQuotaExhausted: 'Kiintiö käytetty',
     requestSentToast: 'Toive lähetetty',
@@ -1413,6 +1418,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Already on {server}',
+    comingToServer: 'Coming to {server}',
     requestAlreadySent: 'Wish registered',
     requestQuotaExhausted: 'Quota used up',
     requestSentToast: 'Wish sent',
@@ -1665,6 +1671,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Schon auf {server}',
+    comingToServer: 'Kommt auf {server}',
     requestAlreadySent: 'Wunsch eingetragen',
     requestQuotaExhausted: 'Kontingent aufgebraucht',
     requestSentToast: 'Wunsch gesendet',
@@ -1917,6 +1924,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Déjà sur {server}',
+    comingToServer: 'Bientôt sur {server}',
     requestAlreadySent: 'Souhait enregistré',
     requestQuotaExhausted: 'Quota épuisé',
     requestSentToast: 'Souhait envoyé',
@@ -2169,6 +2177,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Estándar',
     quality4k: '4K',
     alreadyOnServer: 'Ya está en {server}',
+    comingToServer: 'Llegará a {server}',
     requestAlreadySent: 'Solicitud registrada',
     requestQuotaExhausted: 'Cuota agotada',
     requestSentToast: 'Solicitud enviada',
@@ -2421,6 +2430,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standard',
     quality4k: '4K',
     alreadyOnServer: 'Già su {server}',
+    comingToServer: 'In arrivo su {server}',
     requestAlreadySent: 'Richiesta registrata',
     requestQuotaExhausted: 'Quota esaurita',
     requestSentToast: 'Richiesta inviata',
@@ -2673,6 +2683,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Padrão',
     quality4k: '4K',
     alreadyOnServer: 'Já está em {server}',
+    comingToServer: 'Chegando em {server}',
     requestAlreadySent: 'Pedido registrado',
     requestQuotaExhausted: 'Cota esgotada',
     requestSentToast: 'Pedido enviado',
@@ -2925,6 +2936,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standaard',
     quality4k: '4K',
     alreadyOnServer: 'Staat al op {server}',
+    comingToServer: 'Komt op {server}',
     requestAlreadySent: 'Wens geregistreerd',
     requestQuotaExhausted: 'Quotum op',
     requestSentToast: 'Wens verstuurd',
@@ -3177,6 +3189,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     qualityStandard: 'Standardowa',
     quality4k: '4K',
     alreadyOnServer: 'Już jest na {server}',
+    comingToServer: 'Wkrótce na {server}',
     requestAlreadySent: 'Prośba zarejestrowana',
     requestQuotaExhausted: 'Limit wyczerpany',
     requestSentToast: 'Prośba wysłana',

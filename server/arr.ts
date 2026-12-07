@@ -239,7 +239,10 @@ export function getCalendar<T>(db: StoredDatabase, service: ArrServiceKey, start
 // --- Library index ----------------------------------------------------------
 
 export interface LibraryIndex {
+  /** Movies in Radarr, downloaded or not. */
   movies: { hd: Set<number>; '4k': Set<number> };
+  /** Movies Radarr has downloaded (actually on the media server). */
+  movieFiles: { hd: Set<number>; '4k': Set<number> };
   seriesTvdb: { hd: Set<number>; '4k': Set<number> };
   seriesTmdb: { hd: Set<number>; '4k': Set<number> };
 }
@@ -250,6 +253,7 @@ export function getLibraryIndex(db: StoredDatabase): Promise<LibraryIndex> {
   return cached(`arr:library:${services.join(',')}`, 5 * MINUTE, async () => {
     const index: LibraryIndex = {
       movies: { hd: new Set(), '4k': new Set() },
+      movieFiles: { hd: new Set(), '4k': new Set() },
       seriesTvdb: { hd: new Set(), '4k': new Set() },
       seriesTmdb: { hd: new Set(), '4k': new Set() },
     };
@@ -258,8 +262,16 @@ export function getLibraryIndex(db: StoredDatabase): Promise<LibraryIndex> {
         const quality = is4kService(service) ? '4k' : 'hd';
         try {
           if (arrKind(service) === 'radarr') {
-            const movies = await arrFetch<Array<{ tmdbId: number }>>(db.integrations[service], '/api/v3/movie', {}, 30000);
-            for (const m of movies) index.movies[quality].add(m.tmdbId);
+            const movies = await arrFetch<Array<{ tmdbId: number; hasFile?: boolean }>>(
+              db.integrations[service],
+              '/api/v3/movie',
+              {},
+              30000
+            );
+            for (const m of movies) {
+              index.movies[quality].add(m.tmdbId);
+              if (m.hasFile) index.movieFiles[quality].add(m.tmdbId);
+            }
           } else {
             const series = await arrFetch<Array<{ tvdbId?: number; tmdbId?: number }>>(
               db.integrations[service],

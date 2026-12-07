@@ -174,6 +174,12 @@ function onServer(index: LibraryIndex, type: MediaType, tmdbId: number, tvdbId?:
   return { hd: has('hd'), '4k': has('4k') };
 }
 
+/** Movies that are in Radarr but not downloaded yet (shown under "Upcoming movies"). */
+function comingToServer(index: LibraryIndex, type: MediaType, tmdbId: number) {
+  const waiting = (q: 'hd' | '4k') => type === 'movie' && index.movies[q].has(tmdbId) && !index.movieFiles[q].has(tmdbId);
+  return { hd: waiting('hd'), '4k': waiting('4k') };
+}
+
 function activeRequestFor(db: StoredDatabase, type: MediaType, tmdbId: number): MediaRequest | undefined {
   return db.requests.find(
     (r) => r.mediaType === type && r.tmdbId === tmdbId && r.status !== 'declined' && r.status !== 'failed' && r.status !== 'removed'
@@ -823,7 +829,11 @@ async function startServer() {
       const existing = activeRequestFor(db, type, tmdbId);
       const body: TitleDetails = {
         ...rest,
-        onServer: onServer(index, type, tmdbId, details.tvdbId),
+        onServer:
+          type === 'movie'
+            ? { hd: index.movieFiles.hd.has(tmdbId), '4k': index.movieFiles['4k'].has(tmdbId) }
+            : onServer(index, type, tmdbId, details.tvdbId),
+        comingToServer: comingToServer(index, type, tmdbId),
         existingRequest: existing && (user.role === 'admin' || existing.userId === user.id) ? existing : existing ? { ...existing, username: '' } : undefined,
       };
       if (type === 'series') {
