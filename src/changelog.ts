@@ -25,6 +25,72 @@ export interface ChangelogEntry extends ChangelogSection {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.0',
+    date: '2026-12-07',
+    items: {
+      no: [
+        '**Jellyfin og Emby:** Guiderr fungerer nå med Jellyfin og Emby i tillegg til Plex. Den første administratoren velger medieserveren ved oppsettet, og alle logger inn med kontoen sin der: Jellyfin og Emby med brukernavn og passord, og Jellyfin også med Quick Connect.',
+        '**Én medieserver per installasjon:** Eksisterende installasjoner fortsetter med Plex, med alle brukere, ønsker og innstillinger.',
+        '**Ute av beta:** Guiderr 2.0 er den første stabile versjonen.',
+      ],
+      sv: [
+        '**Jellyfin och Emby:** Guiderr fungerar nu med Jellyfin och Emby förutom Plex. Den första administratören väljer medieserver vid konfigurationen, och alla loggar in med sitt konto där: Jellyfin och Emby med användarnamn och lösenord, och Jellyfin även med Quick Connect.',
+        '**En medieserver per installation:** Befintliga installationer fortsätter med Plex, med alla användare, önskemål och inställningar.',
+        '**Ur beta:** Guiderr 2.0 är den första stabila versionen.',
+      ],
+      da: [
+        '**Jellyfin og Emby:** Guiderr fungerer nu med Jellyfin og Emby ud over Plex. Den første administrator vælger medieserveren ved opsætningen, og alle logger ind med deres konto der: Jellyfin og Emby med brugernavn og adgangskode, og Jellyfin også med Quick Connect.',
+        '**Én medieserver pr. installation:** Eksisterende installationer fortsætter med Plex, med alle brugere, ønsker og indstillinger.',
+        '**Ude af beta:** Guiderr 2.0 er den første stabile version.',
+      ],
+      fi: [
+        '**Jellyfin ja Emby:** Guiderr toimii nyt Plexin lisäksi myös Jellyfinin ja Embyn kanssa. Ensimmäinen ylläpitäjä valitsee mediapalvelimen käyttöönotossa, ja kaikki kirjautuvat sen tilillään: Jellyfin ja Emby käyttäjänimellä ja salasanalla, Jellyfin myös Quick Connectilla.',
+        '**Yksi mediapalvelin asennusta kohden:** Nykyiset asennukset jatkavat Plexillä kaikkine käyttäjineen, toiveineen ja asetuksineen.',
+        '**Pois betasta:** Guiderr 2.0 on ensimmäinen vakaa versio.',
+      ],
+      en: [
+        '**Jellyfin and Emby:** Guiderr now works with Jellyfin and Emby as well as Plex. The first administrator chooses the media server when setting up, and everyone signs in with their account on it: Jellyfin and Emby with username and password, and Jellyfin also with Quick Connect.',
+        '**One media server per installation:** Existing installations stay on Plex, with all users, wishes and settings.',
+        '**Out of beta:** Guiderr 2.0 is the first stable version.',
+      ],
+      de: [
+        '**Jellyfin und Emby:** Guiderr funktioniert jetzt neben Plex auch mit Jellyfin und Emby. Der erste Administrator wählt den Medienserver bei der Einrichtung, und alle melden sich mit ihrem Konto dort an: Jellyfin und Emby mit Benutzername und Passwort, Jellyfin auch mit Quick Connect.',
+        '**Ein Medienserver pro Installation:** Bestehende Installationen bleiben bei Plex, mit allen Nutzern, Wünschen und Einstellungen.',
+        '**Raus aus der Beta:** Guiderr 2.0 ist die erste stabile Version.',
+      ],
+      fr: [
+        '**Jellyfin et Emby :** Guiderr fonctionne désormais avec Jellyfin et Emby en plus de Plex. Le premier administrateur choisit le serveur multimédia lors de la configuration, et chacun se connecte avec son compte sur ce serveur : Jellyfin et Emby avec nom d’utilisateur et mot de passe, Jellyfin aussi avec Quick Connect.',
+        '**Un serveur multimédia par installation :** Les installations existantes restent sur Plex, avec tous les utilisateurs, souhaits et réglages.',
+        '**Sortie de la bêta :** Guiderr 2.0 est la première version stable.',
+      ],
+      es: [
+        '**Jellyfin y Emby:** Guiderr funciona ahora con Jellyfin y Emby además de Plex. El primer administrador elige el servidor multimedia al configurarlo, y todos inician sesión con su cuenta en él: Jellyfin y Emby con usuario y contraseña, y Jellyfin también con Quick Connect.',
+        '**Un servidor multimedia por instalación:** Las instalaciones existentes siguen con Plex, con todos los usuarios, solicitudes y ajustes.',
+        '**Fuera de la beta:** Guiderr 2.0 es la primera versión estable.',
+      ],
+      it: [
+        '**Jellyfin ed Emby:** Guiderr ora funziona con Jellyfin ed Emby oltre che con Plex. Il primo amministratore sceglie il server multimediale durante la configurazione, e tutti accedono con il proprio account su quel server: Jellyfin ed Emby con nome utente e password, Jellyfin anche con Quick Connect.',
+        '**Un server multimediale per installazione:** Le installazioni esistenti restano su Plex, con tutti gli utenti, i desideri e le impostazioni.',
+        '**Fuori dalla beta:** Guiderr 2.0 è la prima versione stabile.',
+      ],
+      pt: [
+        '**Jellyfin e Emby:** O Guiderr agora funciona com Jellyfin e Emby, além do Plex. O primeiro administrador escolhe o servidor de mídia na configuração, e todos entram com a conta desse servidor: Jellyfin e Emby com usuário e senha, e o Jellyfin também com Quick Connect.',
+        '**Um servidor de mídia por instalação:** As instalações existentes continuam com o Plex, com todos os usuários, pedidos e configurações.',
+        '**Fora do beta:** O Guiderr 2.0 é a primeira versão estável.',
+      ],
+      nl: [
+        '**Jellyfin en Emby:** Guiderr werkt nu naast Plex ook met Jellyfin en Emby. De eerste beheerder kiest de mediaserver bij het instellen, en iedereen logt in met zijn account daarop: Jellyfin en Emby met gebruikersnaam en wachtwoord, Jellyfin ook met Quick Connect.',
+        '**Eén mediaserver per installatie:** Bestaande installaties blijven op Plex, met alle gebruikers, wensen en instellingen.',
+        '**Uit de bèta:** Guiderr 2.0 is de eerste stabiele versie.',
+      ],
+      pl: [
+        '**Jellyfin i Emby:** Guiderr działa teraz także z Jellyfin i Emby, oprócz Plex. Pierwszy administrator wybiera serwer multimediów podczas konfiguracji, a wszyscy logują się kontem z tego serwera: w Jellyfin i Emby nazwą użytkownika i hasłem, w Jellyfin także przez Quick Connect.',
+        '**Jeden serwer multimediów na instalację:** Istniejące instalacje zostają przy Plex, ze wszystkimi użytkownikami, prośbami i ustawieniami.',
+        '**Koniec bety:** Guiderr 2.0 to pierwsza stabilna wersja.',
+      ],
+    },
+  },
+  {
     version: '1.9.0',
     date: '2026-12-06',
     items: {
