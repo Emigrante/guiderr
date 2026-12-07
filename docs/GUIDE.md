@@ -2,13 +2,11 @@
 
 Everything about installing, configuring and running Guiderr. For a short overview, see the [README](../README.md).
 
-**Guiderr** is a self-hosted TV and movie guide and request portal for **Plex**, **Sonarr** and **Radarr**, with metadata and localized titles from **TMDB**. It runs in a single Docker container, or directly with Node.js.
+**Guiderr** is a self-hosted TV and movie guide and request portal for **Plex**, **Jellyfin** or **Emby**, and **Sonarr** and **Radarr**, with metadata and localized titles from **TMDB**. It runs in a single Docker container, or directly with Node.js.
 
 The front page shows what is coming to your server over the next days: new episodes, premieres, season and series finales, and digital movie releases. **Upcoming movies** lists movies waiting for a digital release. Under **Add a wish**, users browse popular titles that are not on the server yet and can request them. The administrator approves a wish and it goes straight into Sonarr or Radarr.
 
 The Docker image is built automatically and published to the GitHub Container Registry: **`ghcr.io/emigrante/guiderr`** (`amd64`/x64).
-
-> **Beta:** Guiderr is in public beta. It is in daily use, but expect rough edges. Please report bugs and ideas under [Issues](https://github.com/Emigrante/guiderr/issues).
 
 ---
 
@@ -77,16 +75,16 @@ The Docker image is built automatically and published to the GitHub Container Re
 - **E-mail notifications:** Through Gmail or your own SMTP server. The administrator is told about new wishes; the person who wished is told when it is approved, declined or available, including when the next episode airs. Templates are editable with macros, including `<logo>` and `<cover>` (the title's poster).
 - **Connection test before saving:** "Test connection" and "Load profiles" use what is typed in the form, before anything is saved.
 - **Your own logo, favicon and colours:** The colour palette is taken from your logo automatically. The logo is shown on the sign-in page and as a faint watermark on every page. You can also upload a favicon and a separate logo for e-mails. Until you upload your own, the Guiderr logo is used.
-- **Plex sign-in (PIN OAuth):** Users sign in with their own Plex account. The first account to sign in on a new installation becomes the administrator.
-- **Webhooks and push notifications:** Events from Sonarr, Radarr and Plex. In-app notifications and push through **ntfy / UnifiedPush**.
-- **Secure storage:** API keys, passwords and the `X-Plex-Token` are encrypted with **AES-256-GCM**. Plex posters go through an internal proxy, so the token never reaches the browser.
+- **Plex, Jellyfin or Emby:** One media server per installation, chosen by the first administrator. Users sign in with their own account on it: Plex through plex.tv (PIN OAuth), Jellyfin and Emby with username and password, and Jellyfin also with **Quick Connect**. The first account to sign in on a new installation becomes the administrator.
+- **Webhooks and push notifications:** Events from Sonarr, Radarr and the media server. In-app notifications and push through **ntfy / UnifiedPush**.
+- **Secure storage:** API keys, passwords and media server tokens (such as the `X-Plex-Token`) are encrypted with **AES-256-GCM**. Plex posters go through an internal proxy, so the token never reaches the browser.
 
 ---
 
 ## Requirements
 
 **Always:**
-- A **Plex account** and access to a **Plex Media Server**.
+- A media server: **Plex Media Server** (with a Plex account), **Jellyfin** (10.8 or newer) or **Emby**. For Jellyfin and Emby, the first administrator needs an administrator account on the server.
 - **Sonarr** (series) and/or **Radarr** (movies). The guide is built from their calendars, and approved wishes are added there. Sonarr v4 is recommended because it marks season and series finales; with Sonarr v3 that information comes from TMDB instead.
 - A free **TMDB API key** from [themoviedb.org](https://www.themoviedb.org/settings/api). It is needed for **Add a wish**, localized titles and the seasonal lists.
 
@@ -300,6 +298,8 @@ Use this when Plex, Sonarr and Radarr already run from one `docker-compose.yml`.
    | Service | Address |
    | --- | --- |
    | Plex | `http://plex:32400` |
+   | Jellyfin | `http://jellyfin:8096` |
+   | Emby | `http://emby:8096` |
    | Sonarr | `http://sonarr:8989` |
    | Radarr | `http://radarr:7878` |
 
@@ -420,7 +420,7 @@ All are optional. With Docker Compose, put them in a `.env` file next to `docker
 | `GUIDERR_LANGUAGE` | `en` | System language of a new installation: `en` (English, UK), `en-US`, `da`, `de`, `es`, `fr`, `it`, `nl`, `no`, `pl`, `pt` (Brazilian Portuguese), `fi` or `sv`. The install script sets it. Once the administrator has saved a language under **Admin → Settings**, that one is used. |
 | `NODE_ENV` | `production` in Docker | Must be `production` in normal use. Without it a new installation starts with demo data. |
 | `SESSION_SECRET` | *(generated)* | Encryption key for stored API keys and passwords. When empty, a random key is created in `data/.instance-secret`. **If you change it later, stored keys can no longer be read.** |
-| `PLEX_CLIENT_ID` | *(generated)* | Unique `X-Plex-Client-Identifier` for the installation. Generated as a UUID when empty. |
+| `PLEX_CLIENT_ID` | *(generated)* | Plex only: unique `X-Plex-Client-Identifier` for the installation. Generated as a UUID when empty. |
 | `DEMO_SEED` | `false` | `true` gives demo data in production mode too. Only applies to the very first start, when `data/store.json` does not exist. |
 | `GUIDERR_UPDATE_CHECK` | `true` | `false` stops the check for new versions, so Guiderr never contacts GitHub. |
 | `GUIDERR_SELF_UPDATE` | `true` | `false` removes the update button from installs without Docker; the administrator is still told about new versions. |
@@ -443,16 +443,20 @@ Data from older versions is upgraded automatically at start-up.
 ## First-time setup
 
 1. **Open the portal** at `http://<server-ip>:3000` (or your domain). A new installation uses the language chosen in the install script (set with `GUIDERR_LANGUAGE`, English when it is not set). You can pick another language in the drop-down on the front page; it becomes the system language when the administrator account is created.
-2. **Sign in with Plex.** Click **Sign in with Plex** and approve in the window that opens. The **first** account to sign in becomes the administrator, with unlimited quota and full access.
-3. **Choose your Plex server.** Go to **Admin → Integrations**. Under *Plex Media Server* you see the servers on your account. Pick an address (`[Local LAN]`, `[Remote]` or `[Relay]`) and click **Use this one**, or enter the URL (e.g. `http://plex:32400`) and `X-Plex-Token` yourself.
+2. **Sign in and choose your media server.** Click **Sign in** and choose **Plex**, **Jellyfin** or **Emby**. This is chosen once: everyone signs in with their account on that server afterwards. The **first** account to sign in becomes the administrator, with unlimited quota and full access.
+   - **Plex:** click **Sign in with Plex** and approve in the window that opens.
+   - **Jellyfin or Emby:** enter the server's address as Guiderr reaches it (e.g. `http://192.168.1.10:8096` or `http://jellyfin:8096`) and the username and password of an **administrator** on the server. Guiderr keeps that sign-in as its connection to the server. On Jellyfin you can use **Quick Connect** instead of the password, if it is turned on in the Jellyfin dashboard.
+3. **Check the media server.** Go to **Admin → Integrations**.
+   - **Plex:** under *Plex Media Server* you see the servers on your account. Pick an address (`[Local LAN]`, `[Remote]` or `[Relay]`) and click **Use this one**, or enter the URL (e.g. `http://plex:32400`) and `X-Plex-Token` yourself.
+   - **Jellyfin or Emby:** the address and connection are already there; click **Test connection**. You can paste an API key (Jellyfin: *Dashboard → API Keys*; Emby: *Settings → API Keys*) to use instead of the administrator's sign-in.
 4. **Add your TMDB key.** Create a free account at [themoviedb.org](https://www.themoviedb.org/signup) and get a key under *Settings → API*. Both the short *API Key* and the long *API Read Access Token* work. Paste it under **TMDB**, click **Test connection** and tick **Enabled**.
 5. **Connect Sonarr and Radarr.** Enter the URL and API key (*Settings → General → Security → API Key*), click **Test connection** and **Load profiles**, and choose a quality profile and root folder (or leave them on *Automatic*). If you have separate 4K servers, add them under **Sonarr 4K** and **Radarr 4K** the same way. Click **Save configuration**.
    Guiderr knows whether it runs in Docker. If the address does not reach Sonarr/Radarr from there, such as `localhost` inside a container or a container name on another Docker network, it tries the Docker host (such as `172.18.0.1`), `host.docker.internal` and the usual container names (`sonarr`, `sonarr4k`, `sonarr-4k` on port 8989, `radarr`, `radarr4k`, `radarr-4k` on port 7878); outside Docker, a container name is tried on `127.0.0.1`. Each address is checked with the API key, so only the right instance answers. The test result says where it was found, e.g. *Connected to Sonarr 4.0 (found at http://172.18.0.1:8989 …)*. You can put that address in the field to skip the search. An IP address or domain is used as typed.
-6. **Choose language, clock, guide and defaults.** Under **Admin → Settings**, set the system language, 24- or 12-hour clock, how many days ahead the guide shows, and the default quota and permissions for new users. Quotas and permissions per user are changed under **Plex Users**.
+6. **Choose language, clock, guide and defaults.** Under **Admin → Settings**, set the system language, 24- or 12-hour clock, how many days ahead the guide shows, and the default quota and permissions for new users. Quotas and permissions per user are changed under **Plex Users** (**Jellyfin Users**, **Emby Users**).
 7. *(Optional)* **Add Trakt.** Sign in at [trakt.tv](https://trakt.tv), go to *Settings → Your API Apps → New Application*, give it a name and the Redirect URI `urn:ietf:wg:oauth:2.0:oob`, and save. Paste the **Client ID** under **Trakt** in **Admin → Integrations**, click **Test connection**, tick **Enabled** and save. *Most watched* and *Most downloaded* then show up under **Add a wish**.
 8. *(Optional)* **Set up e-mail.** See [E-mail notifications](#e-mail-notifications).
 9. **Make it yours** under **Logo & Palette**: name, logo, watermark, favicon and e-mail logo.
-10. **Invite users.** Everyone with access to your Plex server can now open the same address and sign in with their own Plex account.
+10. **Invite users.** Everyone with an account on your media server can now open the same address and sign in with it. Users do not need the server address; only the first administrator gives it.
 
 **How a wish works:** The user opens **Add a wish**, picks a title, seasons and 4K if wanted, and clicks **Send wish**. The administrator gets an e-mail (if set up), sees it under **User wishes** (the number on the menu item shows how many are waiting) and clicks **Approve** or **Decline**. When declining, a small window lets you write a reason; it is optional. The user sees the reason on the wish (*Reason: …*), gets an in-app notification about the decline (with the reason, if any) and, if e-mail is set up, gets it in the *Wish declined* e-mail. When approving, a dialog lets you choose the folder (with free space per folder and a warning when space is low), quality profile and any Sonarr/Radarr tags. If the title is already there, the chosen tags are added to the ones it has. The title is then added to Sonarr/Radarr and a search is started. If Sonarr/Radarr rejects it, the error is shown and the wish can be tried again. When the file has been downloaded, the status becomes **Available**, through a webhook or the automatic check every 10 minutes, and the user is notified.
 
@@ -463,13 +467,13 @@ Data from older versions is upgraded automatically at start-up.
 If you used Overseerr, Jellyseerr or Seerr before, you can bring the users and their request history along:
 
 1. In Seerr, copy the API key under **Settings → General**.
-2. In Guiderr, open **Admin → Plex Users → Import from Seerr**, enter the Seerr address (for example `http://overseerr:5055`) and the API key, and click **Fetch users**.
+2. In Guiderr, open **Admin → Plex Users** (or **Jellyfin Users**, **Emby Users**) **→ Import from Seerr**, enter the Seerr address (for example `http://overseerr:5055`) and the API key, and click **Fetch users**.
 3. Tick the users you want (or **Select all**) and click **Import selected**.
 
-- Users are matched to existing Guiderr users by Plex account, then by user name or e-mail. Users that do not exist yet are created with the default quotas and permissions from the **Settings** tab, and can sign in with Plex right away.
+- Users are matched to existing Guiderr users by their account on the media server, then by user name or e-mail. Users that do not exist yet are created with the default quotas and permissions from the **Settings** tab, and can sign in right away.
 - Requests keep their status (pending, approved, available, declined, failed), 4K, seasons and date. Imported requests do **not** count towards the quota.
 - Approved requests that are not downloaded yet are looked up in Sonarr/Radarr, so Guiderr marks them *Available* when the file arrives.
-- Seerr users without a Plex account (local, Jellyfin or Emby users) cannot sign in to Guiderr and are not imported.
+- Only Seerr users with an account on this installation's media server are imported: Plex users on a Plex installation, Jellyfin users on a Jellyfin installation (Jellyseerr), Emby users on an Emby installation. Local Seerr users cannot sign in to Guiderr and are not imported.
 - Running the import again only adds what is new. The Seerr address and API key are not saved.
 - Use the address you open Seerr with, such as `http://192.168.1.10:5055`. A trailing `/api/v1` or page path is removed.
 - Guiderr knows whether it runs in Docker and finds Seerr from there. In Docker, `localhost` or `127.0.0.1` is the Guiderr container itself, so Guiderr tries the Docker host (such as `172.18.0.1`), `host.docker.internal` and the container names `seerr`, `overseerr` and `jellyseerr` on port 5055 instead. A container name that cannot be reached is also tried on the Docker host; outside Docker it is tried on `127.0.0.1`. Each address is checked against Seerr's `/api/v1/status`, the first one that answers is used, and the panel says which one it found. An IP address or domain is used as typed. Reaching Seerr through the Docker host needs the Seerr port to be open; a firewall such as UFW can block traffic from containers to the host.
@@ -502,9 +506,9 @@ Users can regret a wish they got and ask for it to be deleted from the server. T
 | A title or seasons other users have also wished for | What the others wished for stays. Only this user's wish is removed. |
 | A title no longer in Sonarr/Radarr | Only the wish is removed. |
 
-After deleting, Guiderr asks Plex to scan its movie or series libraries, and Plex removes the title when **Empty trash automatically after every scan** is on (the default in Plex). Guiderr does not empty the Plex trash itself, because that would also remove titles that are missing for another reason, for example on a disk that is not mounted.
+After deleting, Guiderr asks the media server to scan its libraries. Plex removes the title when **Empty trash automatically after every scan** is on (the default in Plex); Guiderr does not empty the Plex trash itself, because that would also remove titles that are missing for another reason, for example on a disk that is not mounted. Jellyfin and Emby remove titles whose files are gone when they scan.
 
-Write an answer to the user if you like, and choose **Delete** or **Keep**. Keep leaves everything in Sonarr, Radarr and Plex. The user gets *Regret approved* or *Regret declined* by e-mail and as a notification, with your answer. A deleted wish gets the status *Removed*; the user can wish for the title again later, and the wish still counts towards the quota of the period it was made in. If Sonarr or Radarr cannot delete it, you see why and the regret stays waiting, so you can try again.
+Write an answer to the user if you like, and choose **Delete** or **Keep**. Keep leaves everything in Sonarr, Radarr and the media server. The user gets *Regret approved* or *Regret declined* by e-mail and as a notification, with your answer. A deleted wish gets the status *Removed*; the user can wish for the title again later, and the wish still counts towards the quota of the period it was made in. If Sonarr or Radarr cannot delete it, you see why and the regret stays waiting, so you can try again.
 
 ---
 
@@ -522,7 +526,7 @@ E-mail is set up under **Admin → E-mail**. Seven kinds of e-mail are sent, and
 | Regret approved | The person who regretted the wish |
 | Regret declined | The person who regretted the wish |
 
-A user's address is the e-mail address of their Plex account.
+A user's address is the e-mail address of their Plex account. Jellyfin and Emby do not share e-mail addresses, so there users only have one if it came along from a Seerr import.
 
 ### Gmail
 1. Turn on **2-step verification** for the Google account.
@@ -574,6 +578,8 @@ http(s)://<your-address>/api/webhooks/<source>
 | Sonarr | `/api/webhooks/sonarr` | *Settings → Connect → + → Webhook* |
 | Radarr | `/api/webhooks/radarr` | *Settings → Connect → + → Webhook* |
 | Plex | `/api/webhooks/plex` | *Plex → Settings → Webhooks* (requires Plex Pass) |
+| Jellyfin | `/api/webhooks/jellyfin` | The *Webhook* plugin: *Dashboard → Plugins → Webhook → Add Generic Destination* |
+| Emby | `/api/webhooks/emby` | *Settings → Notifications → Add Notification → Webhooks* |
 
 **The webhook secret is required.** Calls without the right secret are rejected with `401`. A new installation gets a random secret that is never shown, so:
 
@@ -582,7 +588,7 @@ http(s)://<your-address>/api/webhooks/<source>
 
 Sonarr/Radarr webhooks move wishes to *Downloading* (`Grab`) and *Available* (`Download`), and the guide is updated right away. Without webhooks the same happens at the automatic check every 10 minutes.
 
-Plex cannot send custom headers, so use `?secret=` there, for example:
+Plex and Emby cannot send custom headers, so use `?secret=` there, for example:
 ```
 https://media.example.com/api/webhooks/plex?secret=<secret>
 ```
@@ -693,7 +699,7 @@ docker compose up -d
 ```
 
 ### Starting over
-Stop the container, delete the contents of `./data` and start again. The next Plex sign-in becomes the new administrator.
+Stop the container, delete the contents of `./data` and start again. The next sign-in becomes the new administrator and chooses the media server again.
 ```bash
 docker compose down
 rm -rf data/* data/.instance-secret
@@ -709,7 +715,7 @@ docker compose up -d
 | `no matching manifest for linux/arm64` (or `linux/arm/v7`) | The image is built for `amd64`/x64 only. ARM devices such as Raspberry Pi are not supported. |
 | The container keeps restarting, or the log shows `EACCES` | The data folder is owned by `root`. Run `sudo chown -R 1000:1000 data` and `docker compose restart`. |
 | `port is already allocated` / `EADDRINUSE` | Port 3000 is in use. Set `PORT=3001` (or another free port) in `.env` and run `docker compose up -d`. |
-| Cannot reach Plex, Sonarr or Radarr from the container, or `fetch failed` on the guide | The message says why: `ENOTFOUND` means the name (e.g. `sonarr`) is unknown, often because the Guiderr container is no longer on the same Docker network after it was recreated; `ECONNREFUSED` means wrong IP or port, or the service is down. For Sonarr and Radarr, Guiderr already tries the Docker host and the usual container names (see [First-time setup](#first-time-setup)), and *Also tried* lists those addresses; if none answered, a firewall such as UFW may block traffic from containers to the host. Test with `docker exec Guiderr wget -qO- -T 5 http://sonarr:8989/api/v3/system/status`. `localhost` inside the container is the container itself. Use the host's LAN IP (e.g. `http://192.168.1.50:32400`), or put the services on the same Docker network ([see above](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)). |
+| Cannot reach Plex, Jellyfin, Emby, Sonarr or Radarr from the container, or `fetch failed` on the guide | The message says why: `ENOTFOUND` means the name (e.g. `sonarr`) is unknown, often because the Guiderr container is no longer on the same Docker network after it was recreated; `ECONNREFUSED` means wrong IP or port, or the service is down. For Sonarr and Radarr, Guiderr already tries the Docker host and the usual container names (see [First-time setup](#first-time-setup)), and *Also tried* lists those addresses; if none answered, a firewall such as UFW may block traffic from containers to the host. Test with `docker exec Guiderr wget -qO- -T 5 http://sonarr:8989/api/v3/system/status`. `localhost` inside the container is the container itself. Use the host's LAN IP (e.g. `http://192.168.1.50:32400`), or put the services on the same Docker network ([see above](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)). |
 | Import from Seerr fails with `Unexpected token '<'`, *Something went wrong (HTTP 502)* or *answer from something other than Guiderr* | A reverse proxy in front of Guiderr (Cloudflare, Synology, Nginx Proxy Manager with error pages) replaced Guiderr's error with its own page. Update to 1.5.2 or newer, which lets the message through, or open Guiderr directly (e.g. `http://192.168.1.10:3000`) and try again to see the real error. |
 | Import from Seerr: *answered with a web page* | The Seerr address leads to a web page, not Seerr's API: a path after the address, a login page from a proxy, or another program. Use the local address, e.g. `http://192.168.1.10:5055`. See [Moving from Seerr](#moving-from-seerr). |
 | Import from Seerr: *could not reach* (`ECONNREFUSED`, `ENOTFOUND`, no answer) | Guiderr cannot reach Seerr at the typed address nor at the ones listed after *Also tried*. Use the server's LAN IP, e.g. `http://192.168.1.10:5055`, or the Seerr container name on the same Docker network, and check that the port is right and not blocked by a firewall. |
@@ -717,6 +723,9 @@ docker compose up -d
 | Wished seasons are unchecked in Sonarr and are not downloaded | Use **Admin → Integrations → Repair seasons in Sonarr**. See [Repair seasons in Sonarr](#repair-seasons-in-sonarr). |
 | After updating to 1.8.0 the container keeps restarting, and `docker logs Guiderr` shows `Cannot find module '/app/src/changelog.ts'` | A file was missing from the 1.8.0 image. Update to 1.8.1 or newer: `docker compose pull` and `docker compose up -d`. Your data is not affected. |
 | The Plex sign-in does not open a window | The browser is blocking pop-ups. Allow pop-ups for the address and try again. |
+| Jellyfin or Emby: *could not reach the server* on the first sign-in | The address is used by Guiderr, not by your browser: from a container, `localhost` is the Guiderr container itself. Use the server's LAN IP (`http://192.168.1.10:8096`) or its container name on a shared Docker network (`http://jellyfin:8096`). |
+| Jellyfin or Emby: *must be an administrator* on the first sign-in | The first account becomes Guiderr's administrator and its sign-in is Guiderr's connection to the server, so it must be an administrator on the media server. Ordinary users can sign in afterwards. |
+| Quick Connect is turned off | Turn it on in Jellyfin under *Dashboard → General → Quick Connect*, or sign in with the password. |
 | The portal shows demo titles and the user `henrik_admin` | The installation was started without `NODE_ENV=production`, or with `DEMO_SEED=true`. Stop it, empty `data/` and start again with the right setting. |
 | Stored API keys stop working after moving or restoring | `.instance-secret` is missing, or `SESSION_SECRET` was changed. Restore the file from a backup, or enter the keys again. |
 | Webhooks answer `401 Invalid webhook secret` | The secret is missing or wrong. Set your own under **Admin → Webhooks & Push** and send it as described in [Webhooks and push notifications](#webhooks-and-push-notifications). |
@@ -742,7 +751,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts the server with Vite and hot reload on `http://localhost:3000`. In development mode a new installation starts with demo data and a signed-in test user, so you can click around without Plex. The guide shows demo data until Sonarr and Radarr are set up.
+`npm run dev` starts the server with Vite and hot reload on `http://localhost:3000`. In development mode a new installation starts with demo data and a signed-in test user, so you can click around without a media server. The guide shows demo data until Sonarr and Radarr are set up.
 
 | Command | What it does |
 | --- | --- |
@@ -788,7 +797,7 @@ Every push to `main` runs the GitHub Actions workflow **Docker image** (`.github
 ## Acknowledgements
 
 - Metadata, posters and localized titles come from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
-- Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Sonarr or Radarr.
+- Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Jellyfin, Emby, Sonarr or Radarr.
 
 ---
 

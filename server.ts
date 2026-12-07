@@ -470,7 +470,8 @@ async function startServer() {
     const body = (req.body || {}) as { type?: string; url?: string };
     if (db.ownerUserId) {
       const type = db.mediaServer;
-      if (!isJellyfinLike(type)) {
+      // A page that still thinks this is another server (it was set up again since) is told so.
+      if (!isJellyfinLike(type) || (body.type !== undefined && body.type !== type)) {
         wrongMediaServer(req, res, db, String(body.type || 'jellyfin'));
         return null;
       }
