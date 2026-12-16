@@ -1,8 +1,41 @@
+import dns from 'node:dns';
+
+/** Extra attempts when a connection is broken off, and the pause before each. */
+const RETRIES = 2;
+const RETRY_PAUSE_MS = 200;
+/** The other side (or something on the way) cut the connection; unlike "refused", it may well work the next time. */
+const BROKEN_CONNECTION = ['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'];
+
+/**
+ * fetch that tries again when the connection is broken off. Only for requests that just read: one that changes
+ * something may have been carried out before the connection broke, and must not be done twice.
+ */
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  const readsOnly = ['GET', 'HEAD'].includes((init.method || 'GET').toUpperCase());
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, init);
+    } catch (err) {
+      const code = ((err as Error).cause as { code?: string } | undefined)?.code || '';
+      if (!BROKEN_CONNECTION.includes(code)) throw err;
+      // On some networks IPv6 connects but is then cut off, time after time. Node only falls back to IPv4 when it
+      // cannot connect at all, so from now on IPv4 is tried first. Addresses with only IPv6 still work.
+      if (dns.getDefaultResultOrder() !== 'ipv4first') {
+        dns.setDefaultResultOrder('ipv4first');
+        console.warn(`[net] Connection to ${new URL(url).host} was broken off (${code}); trying IPv4 first from now on.`);
+      }
+      if (!readsOnly || attempt >= RETRIES) throw err;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_PAUSE_MS));
+    }
+  }
+}
+
+/** The time limit covers all attempts together. */
 export async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = 10000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await fetchWithRetry(url, { ...init, signal: controller.signal });
   } catch (err) {
     // Node only says "fetch failed": add why (ENOTFOUND, ECONNREFUSED …) and where, so the admin can act on it.
     if (!(err instanceof Error)) throw err;
