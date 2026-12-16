@@ -93,21 +93,21 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0B0F17]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
         {/* Zone 1: Brand wordmark / custom uploaded logo */}
         <button
           type="button"
           onClick={() => onSelectView('guide')}
-          className="flex items-center gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-lg py-1"
+          className="flex min-w-0 items-center gap-2 sm:gap-3 text-left whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-lg py-1"
         >
           <BrandMark branding={branding} />
-          <span className="font-display text-lg font-bold tracking-tight text-slate-100 whitespace-nowrap shrink-0">
+          <span className="font-display text-lg font-bold tracking-tight text-slate-100 truncate">
             {branding.appName}
           </span>
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}
-        <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+        <nav className="hidden xl:flex items-center gap-6" aria-label="Main navigation">
           {navItems.map((item) => {
             const isActive = activeView === item.id;
             return (
@@ -134,8 +134,9 @@ export const TopNav: React.FC<TopNavProps> = ({
 
         {/* Zone 3: Language, Notifications & Primary Plex Auth / Profile action */}
         <div ref={dropdownRef} className="relative flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Language selector: system default + personal override */}
-          <div className="relative">
+          {/* Language selector: system default + personal override.
+              On phones its list, and the notifications, line up with the right edge of the page, not the button. */}
+          <div className="sm:relative">
             <button
               type="button"
               onClick={() => {
@@ -190,7 +191,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
           {/* Notification Bell */}
           {currentUser && (
-            <div className="relative">
+            <div className="sm:relative">
               <button
                 type="button"
                 onClick={() => {
@@ -215,7 +216,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-white/[0.1] bg-[#131924] shadow-2xl z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-white/[0.1] bg-[#131924] shadow-2xl z-50 overflow-hidden">
                   <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
                     <span className="font-display text-sm font-semibold text-white">{t.notificationsTitle}</span>
                     {unreadCount > 0 && (
@@ -258,14 +259,15 @@ export const TopNav: React.FC<TopNavProps> = ({
                   setLangOpen(false);
                   setNotifOpen(false);
                 }}
-                className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.08] bg-[#131924] px-3 text-xs font-medium text-slate-100 hover:border-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={currentUser.username}
+                className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg border border-white/[0.08] bg-[#131924] px-3 text-xs font-medium text-slate-100 hover:border-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {currentUser.role === 'admin' ? (
                   <Shield className="h-3.5 w-3.5" style={{ color: 'var(--brand-primary)' }} />
                 ) : (
                   <UserIcon className="h-3.5 w-3.5 text-slate-400" />
                 )}
-                <span className="max-w-[110px] truncate">{currentUser.username}</span>
+                <span className="hidden max-w-[110px] truncate sm:block">{currentUser.username}</span>
               </button>
               {menuOpen && (
                 <div className="absolute right-0 mt-2 w-60 rounded-xl border border-white/[0.1] bg-[#131924] p-3 shadow-2xl z-50">
@@ -332,8 +334,8 @@ export const TopNav: React.FC<TopNavProps> = ({
         </div>
       </div>
 
-      {/* Mobile bottom tab row inside header only on small screens */}
-      <div className="flex md:hidden border-t border-white/[0.06] overflow-x-auto px-4 gap-5">
+      {/* Tab row inside the header on phones and tablets: the links only fit beside the logo on wide screens */}
+      <div className="flex xl:hidden border-t border-white/[0.06] overflow-x-auto px-4 gap-5 sm:px-6 lg:px-8">
         {navItems.map((item) => {
           const isActive = activeView === item.id;
           return (
