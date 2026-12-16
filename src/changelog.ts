@@ -25,6 +25,84 @@ export interface ChangelogEntry extends ChangelogSection {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.1.0',
+    date: '2026-12-16',
+    items: {
+      no: [
+        '**Søk med IMDb-lenke:** Lim inn en lenke fra IMDb, eller bare ID-en (tt0903747), under **Legg til ønske**, så finner Guiderr akkurat den tittelen. En lenke til en episode gir serien. Tittelvinduet har også fått en lenke til IMDb.',
+        '**Trakt hjelper til der TMDB kommer til kort:** Med Trakt satt opp får søk med få treff også treff fra Trakt, og serier som mangler TVDB-ID hos TMDB, kan nå som regel ønskes.',
+        '**Toppmenyen passer på mobil og nettbrett:** Menyen, varslene og språkvalget holder seg innenfor skjermen, også med lange navn.',
+        '**Tåler ustabile forbindelser:** Brytes forbindelsen til TMDB eller en annen tjeneste, prøver Guiderr på nytt, og IPv4 først.',
+      ],
+      sv: [
+        '**Sök med IMDb-länk:** Klistra in en länk från IMDb, eller bara id:t (tt0903747), under **Lägg till önskemål**, så hittar Guiderr exakt den titeln. En länk till ett avsnitt ger serien. Titelfönstret har också fått en länk till IMDb.',
+        '**Trakt hjälper till där TMDB inte räcker:** Med Trakt konfigurerat får sökningar med få träffar även träffar från Trakt, och serier som saknar TVDB-id på TMDB kan nu oftast önskas.',
+        '**Toppmenyn får plats på mobil och surfplatta:** Menyn, aviseringarna och språkvalet håller sig inom skärmen, även med långa namn.',
+        '**Klarar ostabila anslutningar:** Om anslutningen till TMDB eller en annan tjänst bryts försöker Guiderr igen, med IPv4 först.',
+      ],
+      da: [
+        '**Søg med IMDb-link:** Indsæt et link fra IMDb, eller bare id’et (tt0903747), under **Tilføj ønske**, så finder Guiderr præcis den titel. Et link til et afsnit giver serien. Titelvinduet har også fået et link til IMDb.',
+        '**Trakt hjælper, hvor TMDB ikke rækker:** Med Trakt sat op får søgninger med få resultater også resultater fra Trakt, og serier, der mangler TVDB-id på TMDB, kan nu som regel ønskes.',
+        '**Topmenuen passer på mobil og tablet:** Menuen, notifikationerne og sprogvalget holder sig inden for skærmen, også med lange navne.',
+        '**Tåler ustabile forbindelser:** Hvis forbindelsen til TMDB eller en anden tjeneste afbrydes, prøver Guiderr igen, med IPv4 først.',
+      ],
+      fi: [
+        '**Hae IMDb-linkillä:** Liitä IMDb-linkki tai pelkkä tunnus (tt0903747) **Lisää toive** -sivun hakuun, niin Guiderr löytää juuri sen nimikkeen. Jakson linkki antaa sarjan. Nimikkeen ikkunassa on nyt myös linkki IMDb:hen.',
+        '**Trakt auttaa, kun TMDB ei riitä:** Kun Trakt on käytössä, vähän tuloksia antavat haut saavat tuloksia myös Traktista, ja sarjoja, joilta puuttuu TVDB-tunnus TMDB:ssä, voi nyt yleensä toivoa.',
+        '**Ylävalikko mahtuu puhelimeen ja tablettiin:** Valikko, ilmoitukset ja kielivalinta pysyvät näytöllä myös pitkillä nimillä.',
+        '**Kestää epävakaita yhteyksiä:** Jos yhteys TMDB:hen tai muuhun palveluun katkeaa, Guiderr yrittää uudelleen, ensin IPv4:llä.',
+      ],
+      en: [
+        '**Search by IMDb link:** Paste a link from IMDb, or just the id (tt0903747), under **Add a wish**, and Guiderr finds exactly that title. A link to an episode gives its series. The title window now links to IMDb too.',
+        '**Trakt helps where TMDB falls short:** With Trakt set up, searches with few hits also show hits from Trakt, and series without a TVDB id on TMDB can now usually be wished for.',
+        '**The top menu fits on phones and tablets:** The menu, the notifications and the language list stay inside the screen, also with long names.',
+        '**Copes with unstable connections:** If the connection to TMDB or another service is broken off, Guiderr tries again, with IPv4 first.',
+      ],
+      de: [
+        '**Suche per IMDb-Link:** Füge unter **Wunsch hinzufügen** einen Link von IMDb oder nur die ID (tt0903747) ein, und Guiderr findet genau diesen Titel. Ein Link zu einer Folge führt zur Serie. Das Titelfenster verlinkt jetzt auch auf IMDb.',
+        '**Trakt hilft, wo TMDB nicht reicht:** Ist Trakt eingerichtet, zeigen Suchen mit wenigen Treffern auch Treffer von Trakt, und Serien ohne TVDB-ID auf TMDB können jetzt meist gewünscht werden.',
+        '**Das obere Menü passt auf Handy und Tablet:** Menü, Mitteilungen und Sprachauswahl bleiben im Bildschirm, auch bei langen Namen.',
+        '**Kommt mit instabilen Verbindungen zurecht:** Bricht die Verbindung zu TMDB oder einem anderen Dienst ab, versucht Guiderr es erneut, zuerst über IPv4.',
+      ],
+      fr: [
+        '**Recherche par lien IMDb :** Collez un lien IMDb, ou seulement l’identifiant (tt0903747), dans **Ajouter un souhait**, et Guiderr trouve exactement ce titre. Un lien vers un épisode donne sa série. La fenêtre du titre renvoie désormais aussi vers IMDb.',
+        '**Trakt aide là où TMDB ne suffit pas :** Avec Trakt configuré, les recherches donnant peu de résultats affichent aussi ceux de Trakt, et les séries sans ID TVDB sur TMDB peuvent désormais le plus souvent être souhaitées.',
+        '**Le menu du haut tient sur téléphone et tablette :** Le menu, les notifications et le choix de la langue restent dans l’écran, même avec des noms longs.',
+        '**Résiste aux connexions instables :** Si la connexion à TMDB ou à un autre service est coupée, Guiderr réessaie, d’abord en IPv4.',
+      ],
+      es: [
+        '**Búsqueda por enlace de IMDb:** Pega un enlace de IMDb, o solo el ID (tt0903747), en **Añadir solicitud**, y Guiderr encuentra exactamente ese título. Un enlace a un episodio lleva a su serie. La ventana del título ahora también enlaza a IMDb.',
+        '**Trakt ayuda donde TMDB no llega:** Con Trakt configurado, las búsquedas con pocos resultados muestran también los de Trakt, y las series sin ID de TVDB en TMDB ahora casi siempre se pueden solicitar.',
+        '**El menú superior cabe en móviles y tabletas:** El menú, las notificaciones y la lista de idiomas se mantienen dentro de la pantalla, también con nombres largos.',
+        '**Soporta conexiones inestables:** Si se corta la conexión con TMDB u otro servicio, Guiderr lo intenta de nuevo, primero por IPv4.',
+      ],
+      it: [
+        '**Ricerca con link IMDb:** Incolla un link di IMDb, o solo l’ID (tt0903747), in **Aggiungi richiesta**, e Guiderr trova proprio quel titolo. Un link a un episodio porta alla serie. La finestra del titolo ora rimanda anche a IMDb.',
+        '**Trakt aiuta dove TMDB non basta:** Con Trakt configurato, le ricerche con pochi risultati mostrano anche quelli di Trakt, e le serie senza ID TVDB su TMDB ora di solito si possono richiedere.',
+        '**Il menu in alto entra su telefoni e tablet:** Il menu, le notifiche e la scelta della lingua restano dentro lo schermo, anche con nomi lunghi.',
+        '**Regge le connessioni instabili:** Se la connessione a TMDB o a un altro servizio si interrompe, Guiderr riprova, prima con IPv4.',
+      ],
+      pt: [
+        '**Busca por link do IMDb:** Cole um link do IMDb, ou só o ID (tt0903747), em **Fazer pedido**, e o Guiderr encontra exatamente aquele título. Um link para um episódio leva à série. A janela do título agora também tem um link para o IMDb.',
+        '**O Trakt ajuda onde o TMDB não basta:** Com o Trakt configurado, buscas com poucos resultados mostram também os do Trakt, e séries sem ID do TVDB no TMDB agora geralmente podem ser pedidas.',
+        '**O menu superior cabe em celulares e tablets:** O menu, as notificações e a lista de idiomas ficam dentro da tela, mesmo com nomes longos.',
+        '**Lida com conexões instáveis:** Se a conexão com o TMDB ou outro serviço cair, o Guiderr tenta de novo, primeiro por IPv4.',
+      ],
+      nl: [
+        '**Zoeken met een IMDb-link:** Plak een link van IMDb, of alleen het ID (tt0903747), bij **Wens toevoegen**, en Guiderr vindt precies die titel. Een link naar een aflevering geeft de serie. Het titelvenster linkt nu ook naar IMDb.',
+        '**Trakt helpt waar TMDB tekortschiet:** Met Trakt ingesteld tonen zoekopdrachten met weinig resultaten ook die van Trakt, en series zonder TVDB-ID op TMDB kunnen nu meestal worden gewenst.',
+        '**Het bovenmenu past op telefoon en tablet:** Het menu, de meldingen en de taalkeuze blijven binnen het scherm, ook bij lange namen.',
+        '**Kan tegen instabiele verbindingen:** Als de verbinding met TMDB of een andere dienst wegvalt, probeert Guiderr het opnieuw, eerst via IPv4.',
+      ],
+      pl: [
+        '**Wyszukiwanie po linku IMDb:** Wklej link z IMDb albo sam identyfikator (tt0903747) w **Dodaj prośbę**, a Guiderr znajdzie dokładnie ten tytuł. Link do odcinka prowadzi do serialu. Okno tytułu ma teraz także link do IMDb.',
+        '**Trakt pomaga tam, gdzie TMDB nie wystarcza:** Gdy Trakt jest skonfigurowany, wyszukiwania z małą liczbą wyników pokazują też wyniki z Trakt, a o seriale bez identyfikatora TVDB w TMDB można teraz zwykle poprosić.',
+        '**Górne menu mieści się na telefonach i tabletach:** Menu, powiadomienia i wybór języka pozostają w obrębie ekranu, także przy długich nazwach.',
+        '**Radzi sobie z niestabilnym połączeniem:** Gdy połączenie z TMDB lub inną usługą zostanie zerwane, Guiderr próbuje ponownie, najpierw przez IPv4.',
+      ],
+    },
+  },
+  {
     version: '2.0.0',
     date: '2026-12-07',
     items: {
