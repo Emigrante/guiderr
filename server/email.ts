@@ -111,14 +111,28 @@ function checkConfigured(db: StoredDatabase, e: StoredEmailSettings): string | n
   return null;
 }
 
+/**
+ * The text of an error. When a server has several addresses (IPv4 and IPv6) and none of them answers, Node gives
+ * one error with an empty message and the real ones in `errors`.
+ */
+function errorText(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  if (err.message) return err.message;
+  const causes = err instanceof AggregateError ? err.errors.map(errorText) : [];
+  return [...new Set(causes)].join('; ') || (err as { code?: string }).code || err.name;
+}
+
 /** Turns nodemailer errors into something an admin can act on. */
 function explainError(db: StoredDatabase, err: unknown, e: StoredEmailSettings): string {
   const lang = systemLang(db);
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorText(err);
+  // Checked first: the message may hold an IP address, which could contain the 535 looked for below.
+  if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|Connection timeout/i.test(message)) {
+    return tr(lang, 'smtpUnreachable', { message });
+  }
   if (/Invalid login|Username and Password not accepted|535/i.test(message)) {
     return e.provider === 'gmail' ? tr(lang, 'gmailRejected') : tr(lang, 'smtpLoginRejected', { message });
   }
-  if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EHOSTUNREACH/i.test(message)) return tr(lang, 'smtpUnreachable', { message });
   if (/wrong version number|SSL routines/i.test(message)) return tr(lang, 'smtpWrongSecurity');
   return message;
 }
