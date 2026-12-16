@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, Film, Loader2, Send, Star, Tv, X } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, Film, Loader2, Send, Star, Tv, X } from 'lucide-react';
 import type { BootstrapPayload, LanguageCode, MediaRequest, MediaType, TitleDetails, UserAccount } from '../types';
 import { formatServerText, type TranslationDict } from '../i18n/translations';
 import { POSTER_PLACEHOLDER } from '../utils/mediaArtwork';
@@ -215,6 +215,20 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                       </span>
                     </>
                   ) : null}
+                  {details.imdbId && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <a
+                        href={`https://www.imdb.com/title/${encodeURIComponent(details.imdbId)}/`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 underline-offset-2 hover:text-white hover:underline"
+                      >
+                        IMDb
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap gap-2">

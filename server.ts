@@ -70,9 +70,9 @@ import {
   toPublicIntegrations,
   type StoredDatabase,
 } from './server/store.ts';
-import { discoverTitles, getDetails, isTmdbReady, searchTitles, seasonalThemeFor, streamingProviders } from './server/tmdb.ts';
+import { discoverTitles, getDetails, isTmdbReady, parseImdbId, searchTitles, seasonalThemeFor, streamingProviders } from './server/tmdb.ts';
 import { findGenre, findList } from './src/utils/discoverFilters.ts';
-import { isTraktReady } from './server/trakt.ts';
+import { isTraktReady, traktTvdbId } from './server/trakt.ts';
 import {
   MediaServerError,
   deviceId,
@@ -739,6 +739,8 @@ async function startServer() {
     const type: MediaType | 'all' = req.query.type === 'series' ? 'series' : req.query.type === 'movie' ? 'movie' : 'all';
     const page = Math.max(1, Math.min(500, Number(req.query.page) || 1));
     const query = String(req.query.q || '').trim();
+    // An IMDb link or id points to one title: show it even when the other type is chosen.
+    const anyType = type === 'all' || parseImdbId(query) !== null;
     // Only titles originally in Norwegian, Swedish or Danish.
     const nordic = req.query.nordic === '1';
     // Top list, genre and streaming service; unknown values fall back to the weekly trending list.
@@ -764,7 +766,7 @@ async function startServer() {
       // Hide everything that is already on the server (in Sonarr/Radarr, regular or 4K).
       const notOnServer = (list: typeof first.items) =>
         list
-          .filter((item) => type === 'all' || item.type === type)
+          .filter((item) => anyType || item.type === type)
           .filter((item) => {
             const has = onServer(index, item.type, item.tmdbId);
             return !has.hd && !has['4k'];
@@ -825,19 +827,21 @@ async function startServer() {
     }
     try {
       const [details, index] = await Promise.all([getDetails(db, type, tmdbId, langParam(req, db)), getLibraryIndex(db)]);
-      const { numberOfSeasons: _n, ...rest } = details;
+      const { numberOfSeasons: _n, originalLanguage: _l, adult: _a, ...rest } = details;
+      const tvdbId = details.tvdbId ?? (type === 'series' ? await traktTvdbId(db, tmdbId) : undefined);
       const existing = activeRequestFor(db, type, tmdbId);
       const body: TitleDetails = {
         ...rest,
+        tvdbId,
         onServer:
           type === 'movie'
             ? { hd: index.movieFiles.hd.has(tmdbId), '4k': index.movieFiles['4k'].has(tmdbId) }
-            : onServer(index, type, tmdbId, details.tvdbId),
+            : onServer(index, type, tmdbId, tvdbId),
         comingToServer: comingToServer(index, type, tmdbId),
         existingRequest: existing && (user.role === 'admin' || existing.userId === user.id) ? existing : existing ? { ...existing, username: '' } : undefined,
       };
       if (type === 'series') {
-        body.serverSeasons = await seriesSeasonsOnServer(db, details.tvdbId);
+        body.serverSeasons = await seriesSeasonsOnServer(db, tvdbId);
         const active = db.requests.filter(
           (r) =>
             r.mediaType === 'series' &&
@@ -944,12 +948,13 @@ async function startServer() {
       res.status(502).json({ error: err instanceof Error ? err.message : msg(req, db, 'tmdbTitleFailed') });
       return;
     }
-    if (mediaType === 'series' && !details.tvdbId) {
+    const tvdbId = details.tvdbId ?? (mediaType === 'series' ? await traktTvdbId(db, details.tmdbId) : undefined);
+    if (mediaType === 'series' && !tvdbId) {
       res.status(422).json({ error: msg(req, db, 'missingTvdb') });
       return;
     }
     const index = await getLibraryIndex(db);
-    if (onServer(index, mediaType, details.tmdbId, details.tvdbId)[wants4k ? '4k' : 'hd'] && mediaType === 'movie') {
+    if (onServer(index, mediaType, details.tmdbId, tvdbId)[wants4k ? '4k' : 'hd'] && mediaType === 'movie') {
       res.status(409).json({ error: msg(req, db, 'alreadyOnServer') });
       return;
     }
@@ -958,7 +963,7 @@ async function startServer() {
     let validSeasons = requestedNow;
     if (mediaType === 'series') {
       // Leave out seasons that are already on the chosen server.
-      const onServerSeasons = (await seriesSeasonsOnServer(db, details.tvdbId))[wants4k ? '4k' : 'hd'];
+      const onServerSeasons = (await seriesSeasonsOnServer(db, tvdbId))[wants4k ? '4k' : 'hd'];
       const wanted = validSeasons.length ? validSeasons : (details.seasons || []).map((s) => s.seasonNumber);
       validSeasons = wanted.filter((n) => !onServerSeasons.includes(n));
       if (!validSeasons.length) {
@@ -969,7 +974,7 @@ async function startServer() {
     const record: MediaRequest = {
       id: `req-${Date.now()}`,
       tmdbId: details.tmdbId,
-      tvdbId: details.tvdbId,
+      tvdbId,
       mediaType,
       mediaTitle: details.title,
       year: details.year || new Date().getFullYear(),

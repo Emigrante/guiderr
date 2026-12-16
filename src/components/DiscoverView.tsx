@@ -287,7 +287,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           {searching ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-sm text-slate-300">{fill(t.searchResultsFor, { q: query })}</p>
+                <p className="min-w-0 text-sm text-slate-300 [overflow-wrap:anywhere]">{fill(t.searchResultsFor, { q: query })}</p>
                 {nordicChip}
               </div>
               {typeToggle}

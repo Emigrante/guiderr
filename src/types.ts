@@ -440,6 +440,7 @@ export interface DiscoverResponse {
 export interface TitleDetails {
   tmdbId: number;
   tvdbId?: number;
+  imdbId?: string;
   type: MediaType;
   title: string;
   originalTitle?: string;

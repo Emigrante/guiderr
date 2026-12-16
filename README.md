@@ -57,7 +57,7 @@ It runs as a single Docker container, needs no database, and is available in **1
 - **Upcoming movies:** movies in Radarr that are still waiting for a digital release.
 
 **Wishes**
-- Browse movies and series that are not on your server by top list (trending, top rated, in cinemas now, box office hits, on TV now, and with Trakt: most watched and most downloaded), streaming service (Netflix, HBO Max, Disney+, NRK TV …), 22 genres or theme, or search.
+- Browse movies and series that are not on your server by top list (trending, top rated, in cinemas now, box office hits, on TV now, and with Trakt: most watched and most downloaded), streaming service (Netflix, HBO Max, Disney+, NRK TV …), 22 genres or theme, or search by title or IMDb link.
 - Choose seasons and 4K; seasons already on the server or already wished for are shown but locked.
 - Other users' wishes have their own **User wishes** page for the administrator, with a badge counting those waiting.
 - Click a wish to see the title (poster, overview, genres, rating, who wished for it) and, for series, which seasons were wished for, which were not and which are already on the server. Approve right there with folder (showing free space), quality profile and tags, and add or leave out seasons; the title is added to Sonarr or Radarr and searched for. A title that is already there keeps its folder and gets the profile you choose. Only the wished seasons are monitored in Sonarr, and Guiderr checks afterwards that they really are, so they are downloaded. The wish turns *Available* by itself when the download is done.

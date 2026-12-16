@@ -13,7 +13,7 @@ import {
   type StreamingProvider,
   type TmdbKind,
 } from '../src/utils/discoverFilters.ts';
-import { traktListIds } from './trakt.ts';
+import { isTraktReady, traktFindByImdb, traktListIds, traktSearch, type TitleRef } from './trakt.ts';
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const IMAGE_BASE = 'https://image.tmdb.org/t/p';
@@ -214,11 +214,16 @@ interface TmdbDetails {
   status?: string;
   number_of_seasons?: number;
   seasons?: Array<{ season_number: number; episode_count: number; name?: string; air_date?: string }>;
-  external_ids?: { tvdb_id?: number | null };
+  external_ids?: { tvdb_id?: number | null; imdb_id?: string | null };
+  adult?: boolean;
   translations?: { translations: TmdbTranslation[] };
 }
 
-export type LocalizedDetails = Omit<TitleDetails, 'onServer' | 'existingRequest' | 'serverSeasons' | 'requestedSeasons'> & { numberOfSeasons?: number };
+export type LocalizedDetails = Omit<TitleDetails, 'onServer' | 'existingRequest' | 'serverSeasons' | 'requestedSeasons'> & {
+  numberOfSeasons?: number;
+  originalLanguage?: string;
+  adult?: boolean;
+};
 
 export function getDetails(db: StoredDatabase, type: MediaType, tmdbId: number, lang: LanguageCode): Promise<LocalizedDetails> {
   const kind = type === 'movie' ? 'movie' : 'tv';
@@ -241,6 +246,7 @@ export function getDetails(db: StoredDatabase, type: MediaType, tmdbId: number, 
     return {
       tmdbId: d.id,
       tvdbId: d.external_ids?.tvdb_id || undefined,
+      imdbId: d.external_ids?.imdb_id || undefined,
       type,
       title: localized.title,
       originalTitle: original && original !== localized.title ? original : undefined,
@@ -254,6 +260,8 @@ export function getDetails(db: StoredDatabase, type: MediaType, tmdbId: number, 
       rating: d.vote_average ? Math.round(d.vote_average * 10) / 10 : undefined,
       status: d.status,
       numberOfSeasons: d.number_of_seasons,
+      originalLanguage: d.original_language,
+      adult: d.adult,
       seasons: d.seasons
         ?.filter((s) => s.season_number > 0)
         .map((s) => ({ seasonNumber: s.season_number, episodeCount: s.episode_count, name: s.name, airDate: s.air_date })),
@@ -528,28 +536,34 @@ async function traktKind(db: StoredDatabase, kind: TmdbKind, opts: DiscoverOptio
     // Trakt language codes; Norwegian is "no".
     languages: opts.nordic ? localLanguages(opts.lang).join(',') : genre?.originalLanguage,
   });
-  const type: MediaType = kind === 'movie' ? 'movie' : 'series';
-  const details = await mapLimit(ids, 6, async (id) => {
+  const details = await detailsFor(db, ids.map((id) => ({ kind, id })), opts.lang);
+  return { raw: null, items: details.map(detailsToItem), totalPages };
+}
+
+/** Details of titles known by id, in the same order. Those that are no longer on TMDB are left out. */
+async function detailsFor(db: StoredDatabase, refs: TitleRef[], lang: LanguageCode): Promise<LocalizedDetails[]> {
+  const details = await mapLimit(refs, 6, async ({ kind, id }) => {
     try {
-      return await getDetails(db, type, id, opts.lang);
+      return await getDetails(db, kind === 'movie' ? 'movie' : 'series', id, lang);
     } catch {
       return null; // removed from TMDB: skip it
     }
   });
-  const items = details
-    .filter((d): d is NonNullable<typeof d> => Boolean(d))
-    .map((d) => ({
-      tmdbId: d.tmdbId,
-      type,
-      title: d.title,
-      originalTitle: d.originalTitle,
-      year: d.year,
-      overview: d.overview,
-      posterUrl: d.posterUrl,
-      backdropUrl: d.backdropUrl,
-      rating: d.rating,
-    }));
-  return { raw: null, items, totalPages };
+  return details.filter((d): d is LocalizedDetails => Boolean(d));
+}
+
+function detailsToItem(d: LocalizedDetails): DiscoverItem {
+  return {
+    tmdbId: d.tmdbId,
+    type: d.type,
+    title: d.title,
+    originalTitle: d.originalTitle,
+    year: d.year,
+    overview: d.overview,
+    posterUrl: d.posterUrl,
+    backdropUrl: d.backdropUrl,
+    rating: d.rating,
+  };
 }
 
 interface TmdbProvider {
@@ -609,6 +623,60 @@ export function streamingProviders(db: StoredDatabase, lang: LanguageCode): Prom
   });
 }
 
+/** The IMDb id when the search text is one ("tt0903747") or a link to a title on IMDb. */
+export function parseImdbId(query: string): string | null {
+  const match = query.match(/^(tt\d{7,10})$/i) || query.match(/\bimdb\.com\/(?:\S*\/)?title\/(tt\d{7,10})\b/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+/** The movie or series behind an IMDb id, from TMDB or else Trakt. A link to an episode gives its series. */
+async function findByImdb(db: StoredDatabase, imdbId: string): Promise<TitleRef | null> {
+  const found = await cached(`tmdb:find:imdb:${imdbId}`, HOUR, async (): Promise<TitleRef | null> => {
+    const r = await tmdbFetch<{
+      movie_results?: Array<{ id: number }>;
+      tv_results?: Array<{ id: number }>;
+      tv_episode_results?: Array<{ show_id?: number }>;
+    }>(db, `/find/${imdbId}`, { external_source: 'imdb_id' });
+    const movie = r.movie_results?.[0]?.id;
+    if (movie) return { kind: 'movie', id: movie };
+    const tv = r.tv_results?.[0]?.id ?? r.tv_episode_results?.[0]?.show_id;
+    return tv ? { kind: 'tv', id: tv } : null;
+  });
+  if (found || !isTraktReady(db)) return found;
+  try {
+    return await traktFindByImdb(db, imdbId);
+  } catch (err) {
+    console.warn(`Trakt: lookup of ${imdbId} failed:`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** With fewer hits than this on TMDB, the search also asks Trakt (when it is set up). */
+const FEW_HITS = 5;
+
+/** Trakt's hits for a search, without the ones TMDB already gave. Trakt only adds, so a failure is not shown. */
+async function extraHitsFromTrakt(
+  db: StoredDatabase,
+  query: string,
+  lang: LanguageCode,
+  nordic: boolean,
+  have: DiscoverItem[]
+): Promise<DiscoverItem[]> {
+  try {
+    const known = new Set(have.map((i) => `${i.type}-${i.tmdbId}`));
+    const refs = (await traktSearch(db, query)).filter(
+      (r) => !known.has(`${r.kind === 'movie' ? 'movie' : 'series'}-${r.id}`)
+    );
+    const details = await detailsFor(db, refs, lang);
+    return details
+      .filter((d) => !d.adult && (!nordic || nordicLanguages(lang).includes(d.originalLanguage || '')))
+      .map(detailsToItem);
+  } catch (err) {
+    console.warn('Trakt: search failed:', err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
 export async function searchTitles(
   db: StoredDatabase,
   query: string,
@@ -616,6 +684,13 @@ export async function searchTitles(
   lang: LanguageCode,
   nordic = false
 ): Promise<{ items: DiscoverItem[]; page: number; totalPages: number }> {
+  const imdbId = parseImdbId(query);
+  if (imdbId) {
+    // One exact title, so the Nordic filter does not apply.
+    const ref = await findByImdb(db, imdbId);
+    const details = ref ? await detailsFor(db, [ref], lang) : [];
+    return { items: details.filter((d) => !d.adult).map(detailsToItem), page: 1, totalPages: 1 };
+  }
   const list = await tmdbFetch<TmdbList>(db, '/search/multi', {
     query,
     page,
@@ -630,6 +705,9 @@ export async function searchTitles(
   );
   const items = raw.map((r) => toDiscoverItem(r, r.media_type === 'movie' ? 'movie' : 'series', lang));
   await improveTitles(db, items, raw, lang);
+  if (page === 1 && list.total_pages <= 1 && items.length < FEW_HITS && isTraktReady(db)) {
+    items.push(...(await extraHitsFromTrakt(db, query, lang, nordic, items)));
+  }
   return { items, page: list.page, totalPages: Math.min(list.total_pages, 500) };
 }
 
