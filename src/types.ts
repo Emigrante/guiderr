@@ -80,6 +80,8 @@ export interface MediaRequest {
   arrId?: number;
   /** Id of the request in Seerr, for wishes imported from there. They do not count towards the quota. */
   seerrId?: number;
+  /** A 4K wish for a title that was already in HD in the same Sonarr/Radarr: it was upgraded, and is kept if the wish is regretted. */
+  wasOnServer?: boolean;
   statusMessage?: string;
   /** Why the admin declined the wish (optional, shown to the user). */
   declineReason?: string;
@@ -104,7 +106,7 @@ export interface WishRegret {
 
 /** What deleting a regretted wish will do, worked out before the admin decides. */
 export interface RegretPlan {
-  /** deleteTitle: the movie/series and its files. deleteSeasons: the files of some seasons, which are then unmonitored. keep: other users still want it, only the wish is removed. */
+  /** deleteTitle: the movie/series and its files. deleteSeasons: the files of some seasons, which are then unmonitored. keep: other users still want it (or it was there before the wish), only the wish is removed. */
   action: 'deleteTitle' | 'deleteSeasons' | 'keep';
   /** Seasons whose files are deleted (deleteSeasons), or seasons kept for other users. */
   seasons: number[];
@@ -114,6 +116,8 @@ export interface RegretPlan {
   service: ArrServiceKey;
   /** False when the title is no longer in Sonarr/Radarr (only the wish is then removed). */
   inArr: boolean;
+  /** Kept because it was on the server before the wish, which only upgraded it to 4K. */
+  wasOnServer?: boolean;
 }
 
 export interface AppNotification {
@@ -254,8 +258,10 @@ export interface ArrOptions {
   tags: Array<{ id: number; label: string }>;
   /** What the admin panel has chosen as default (empty = the first one). */
   defaults?: { qualityProfileId?: number; rootFolder?: string };
-  /** Set when the title is already in this Sonarr/Radarr: its current quality profile and folder. */
-  existing?: { qualityProfileId?: number; path?: string };
+  /** Set when the title is already in this Sonarr/Radarr: its current quality profile and folder, and the 4K profile a 4K wish upgrades it to. */
+  existing?: { qualityProfileId?: number; path?: string; upgradeProfileId?: number };
+  /** The profiles that aim for 4K, when the same Sonarr/Radarr is used for HD and 4K (only for the 4K entry). */
+  profiles4k?: number[];
 }
 
 export interface OperationalLog {

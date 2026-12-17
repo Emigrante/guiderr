@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Toppmenyen passer på mobil og nettbrett:** Menyen, varslene og språkvalget holder seg innenfor skjermen, også med lange navn.',
         '**Tåler ustabile forbindelser:** Brytes forbindelsen til TMDB eller en annen tjeneste, prøver Guiderr på nytt, og IPv4 først.',
         '**Tydelig feil når e-post ikke kan sendes:** Får ikke Guiderr kontakt med e-postserveren, ser du nå årsaken i stedet for bare «Noe gikk galt».',
+        '**Riktig 4K-merke med én Sonarr eller Radarr:** Er den samme serveren lagt inn både som vanlig og som 4K, avgjør kvalitetsprofilen hvilke titler som er 4K. Titler som ligger der i HD, kan nå ønskes i 4K.',
       ],
       sv: [
         '**Sök med IMDb-länk:** Klistra in en länk från IMDb, eller bara id:t (tt0903747), under **Lägg till önskemål**, så hittar Guiderr exakt den titeln. En länk till ett avsnitt ger serien. Titelfönstret har också fått en länk till IMDb.',
@@ -41,6 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Toppmenyn får plats på mobil och surfplatta:** Menyn, aviseringarna och språkvalet håller sig inom skärmen, även med långa namn.',
         '**Klarar ostabila anslutningar:** Om anslutningen till TMDB eller en annan tjänst bryts försöker Guiderr igen, med IPv4 först.',
         '**Tydligt fel när e-post inte kan skickas:** Om Guiderr inte får kontakt med e-postservern ser du nu orsaken i stället för ett allmänt felmeddelande.',
+        '**Rätt 4K-märke med en enda Sonarr eller Radarr:** Om samma server är inlagd både som vanlig och som 4K avgör kvalitetsprofilen vilka titlar som är 4K. Titlar som finns där i HD kan nu önskas i 4K.',
       ],
       da: [
         '**Søg med IMDb-link:** Indsæt et link fra IMDb, eller bare id’et (tt0903747), under **Tilføj ønske**, så finder Guiderr præcis den titel. Et link til et afsnit giver serien. Titelvinduet har også fået et link til IMDb.',
@@ -48,6 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Topmenuen passer på mobil og tablet:** Menuen, notifikationerne og sprogvalget holder sig inden for skærmen, også med lange navne.',
         '**Tåler ustabile forbindelser:** Hvis forbindelsen til TMDB eller en anden tjeneste afbrydes, prøver Guiderr igen, med IPv4 først.',
         '**Tydelig fejl, når e-mail ikke kan sendes:** Hvis Guiderr ikke kan få forbindelse til e-mailserveren, ser du nu årsagen i stedet for en generel fejlmeddelelse.',
+        '**Korrekt 4K-mærke med én Sonarr eller Radarr:** Er den samme server sat op både som almindelig og som 4K, afgør kvalitetsprofilen, hvilke titler der er 4K. Titler, der ligger der i HD, kan nu ønskes i 4K.',
       ],
       fi: [
         '**Hae IMDb-linkillä:** Liitä IMDb-linkki tai pelkkä tunnus (tt0903747) **Lisää toive** -sivun hakuun, niin Guiderr löytää juuri sen nimikkeen. Jakson linkki antaa sarjan. Nimikkeen ikkunassa on nyt myös linkki IMDb:hen.',
@@ -55,6 +58,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Ylävalikko mahtuu puhelimeen ja tablettiin:** Valikko, ilmoitukset ja kielivalinta pysyvät näytöllä myös pitkillä nimillä.',
         '**Kestää epävakaita yhteyksiä:** Jos yhteys TMDB:hen tai muuhun palveluun katkeaa, Guiderr yrittää uudelleen, ensin IPv4:llä.',
         '**Selkeä virhe, kun sähköposti ei lähde:** Jos Guiderr ei saa yhteyttä sähköpostipalvelimeen, näet nyt syyn yleisen virheilmoituksen sijaan.',
+        '**Oikea 4K-merkintä yhdellä Sonarrilla tai Radarrilla:** Jos sama palvelin on lisätty sekä tavalliseksi että 4K-palvelimeksi, laatuprofiili ratkaisee, mitkä nimikkeet ovat 4K:ta. HD-laatuisina olevia nimikkeitä voi nyt toivoa 4K:na.',
       ],
       en: [
         '**Search by IMDb link:** Paste a link from IMDb, or just the id (tt0903747), under **Add a wish**, and Guiderr finds exactly that title. A link to an episode gives its series. The title window now links to IMDb too.',
@@ -62,6 +66,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**The top menu fits on phones and tablets:** The menu, the notifications and the language list stay inside the screen, also with long names.',
         '**Copes with unstable connections:** If the connection to TMDB or another service is broken off, Guiderr tries again, with IPv4 first.',
         '**A clear error when e-mail cannot be sent:** If Guiderr cannot reach the mail server, you now see why instead of just “Something went wrong”.',
+        '**Correct 4K marks with a single Sonarr or Radarr:** If the same server is entered both as the regular one and as 4K, the quality profile now decides which titles are 4K. Titles it has in HD can now be wished for in 4K.',
       ],
       de: [
         '**Suche per IMDb-Link:** Füge unter **Wunsch hinzufügen** einen Link von IMDb oder nur die ID (tt0903747) ein, und Guiderr findet genau diesen Titel. Ein Link zu einer Folge führt zur Serie. Das Titelfenster verlinkt jetzt auch auf IMDb.',
@@ -69,6 +74,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Das obere Menü passt auf Handy und Tablet:** Menü, Mitteilungen und Sprachauswahl bleiben im Bildschirm, auch bei langen Namen.',
         '**Kommt mit instabilen Verbindungen zurecht:** Bricht die Verbindung zu TMDB oder einem anderen Dienst ab, versucht Guiderr es erneut, zuerst über IPv4.',
         '**Klare Fehlermeldung, wenn E-Mails nicht gesendet werden können:** Ist der E-Mail-Server nicht erreichbar, siehst du jetzt den Grund statt einer allgemeinen Fehlermeldung.',
+        '**Richtige 4K-Kennzeichnung mit nur einem Sonarr oder Radarr:** Ist derselbe Server sowohl als normaler als auch als 4K-Server eingetragen, entscheidet jetzt das Qualitätsprofil, welche Titel 4K sind. Titel, die dort in HD liegen, können jetzt in 4K gewünscht werden.',
       ],
       fr: [
         '**Recherche par lien IMDb :** Collez un lien IMDb, ou seulement l’identifiant (tt0903747), dans **Ajouter un souhait**, et Guiderr trouve exactement ce titre. Un lien vers un épisode donne sa série. La fenêtre du titre renvoie désormais aussi vers IMDb.',
@@ -76,6 +82,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Le menu du haut tient sur téléphone et tablette :** Le menu, les notifications et le choix de la langue restent dans l’écran, même avec des noms longs.',
         '**Résiste aux connexions instables :** Si la connexion à TMDB ou à un autre service est coupée, Guiderr réessaie, d’abord en IPv4.',
         '**Une erreur claire quand l’e-mail ne part pas :** Si Guiderr ne peut pas joindre le serveur e-mail, vous en voyez désormais la raison au lieu d’un message d’erreur général.',
+        '**Marque 4K correcte avec un seul Sonarr ou Radarr :** Si le même serveur est saisi à la fois comme serveur normal et comme serveur 4K, le profil de qualité détermine désormais quels titres sont en 4K. Les titres présents en HD peuvent maintenant être souhaités en 4K.',
       ],
       es: [
         '**Búsqueda por enlace de IMDb:** Pega un enlace de IMDb, o solo el ID (tt0903747), en **Añadir solicitud**, y Guiderr encuentra exactamente ese título. Un enlace a un episodio lleva a su serie. La ventana del título ahora también enlaza a IMDb.',
@@ -83,6 +90,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**El menú superior cabe en móviles y tabletas:** El menú, las notificaciones y la lista de idiomas se mantienen dentro de la pantalla, también con nombres largos.',
         '**Soporta conexiones inestables:** Si se corta la conexión con TMDB u otro servicio, Guiderr lo intenta de nuevo, primero por IPv4.',
         '**Un error claro cuando el correo no se envía:** Si Guiderr no puede conectar con el servidor de correo, ahora ves el motivo en lugar de un mensaje de error genérico.',
+        '**Marca 4K correcta con un solo Sonarr o Radarr:** Si el mismo servidor está configurado como normal y como 4K, el perfil de calidad decide ahora qué títulos son 4K. Los títulos que están en HD ahora se pueden solicitar en 4K.',
       ],
       it: [
         '**Ricerca con link IMDb:** Incolla un link di IMDb, o solo l’ID (tt0903747), in **Aggiungi richiesta**, e Guiderr trova proprio quel titolo. Un link a un episodio porta alla serie. La finestra del titolo ora rimanda anche a IMDb.',
@@ -90,6 +98,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Il menu in alto entra su telefoni e tablet:** Il menu, le notifiche e la scelta della lingua restano dentro lo schermo, anche con nomi lunghi.',
         '**Regge le connessioni instabili:** Se la connessione a TMDB o a un altro servizio si interrompe, Guiderr riprova, prima con IPv4.',
         '**Un errore chiaro quando l’e-mail non parte:** Se Guiderr non riesce a raggiungere il server e-mail, ora vedi il motivo invece di un messaggio di errore generico.',
+        '**Etichetta 4K corretta con un solo Sonarr o Radarr:** Se lo stesso server è inserito sia come normale sia come 4K, ora è il profilo di qualità a decidere quali titoli sono in 4K. I titoli presenti in HD ora si possono richiedere in 4K.',
       ],
       pt: [
         '**Busca por link do IMDb:** Cole um link do IMDb, ou só o ID (tt0903747), em **Fazer pedido**, e o Guiderr encontra exatamente aquele título. Um link para um episódio leva à série. A janela do título agora também tem um link para o IMDb.',
@@ -97,6 +106,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**O menu superior cabe em celulares e tablets:** O menu, as notificações e a lista de idiomas ficam dentro da tela, mesmo com nomes longos.',
         '**Lida com conexões instáveis:** Se a conexão com o TMDB ou outro serviço cair, o Guiderr tenta de novo, primeiro por IPv4.',
         '**Um erro claro quando o e-mail não é enviado:** Se o Guiderr não conseguir acessar o servidor de e-mail, agora você vê o motivo em vez de uma mensagem de erro genérica.',
+        '**Marca 4K correta com um só Sonarr ou Radarr:** Se o mesmo servidor estiver configurado como normal e como 4K, o perfil de qualidade agora decide quais títulos são 4K. Títulos que estão lá em HD agora podem ser pedidos em 4K.',
       ],
       nl: [
         '**Zoeken met een IMDb-link:** Plak een link van IMDb, of alleen het ID (tt0903747), bij **Wens toevoegen**, en Guiderr vindt precies die titel. Een link naar een aflevering geeft de serie. Het titelvenster linkt nu ook naar IMDb.',
@@ -104,6 +114,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Het bovenmenu past op telefoon en tablet:** Het menu, de meldingen en de taalkeuze blijven binnen het scherm, ook bij lange namen.',
         '**Kan tegen instabiele verbindingen:** Als de verbinding met TMDB of een andere dienst wegvalt, probeert Guiderr het opnieuw, eerst via IPv4.',
         '**Een duidelijke fout als e-mail niet wordt verstuurd:** Kan Guiderr de e-mailserver niet bereiken, dan zie je nu de reden in plaats van een algemene foutmelding.',
+        '**Juiste 4K-markering met één Sonarr of Radarr:** Is dezelfde server zowel als gewone als 4K-server ingevoerd, dan bepaalt het kwaliteitsprofiel nu welke titels 4K zijn. Titels die er in HD staan, kunnen nu in 4K worden gewenst.',
       ],
       pl: [
         '**Wyszukiwanie po linku IMDb:** Wklej link z IMDb albo sam identyfikator (tt0903747) w **Dodaj prośbę**, a Guiderr znajdzie dokładnie ten tytuł. Link do odcinka prowadzi do serialu. Okno tytułu ma teraz także link do IMDb.',
@@ -111,6 +122,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Górne menu mieści się na telefonach i tabletach:** Menu, powiadomienia i wybór języka pozostają w obrębie ekranu, także przy długich nazwach.',
         '**Radzi sobie z niestabilnym połączeniem:** Gdy połączenie z TMDB lub inną usługą zostanie zerwane, Guiderr próbuje ponownie, najpierw przez IPv4.',
         '**Jasny błąd, gdy e-mail nie zostanie wysłany:** Jeśli Guiderr nie może połączyć się z serwerem poczty, widzisz teraz przyczynę zamiast ogólnego komunikatu o błędzie.',
+        '**Poprawne oznaczenie 4K przy jednym Sonarr lub Radarr:** Jeśli ten sam serwer jest wpisany jako zwykły i jako 4K, o tym, które tytuły są w 4K, decyduje teraz profil jakości. O tytuły, które są tam w HD, można teraz poprosić w 4K.',
       ],
     },
   },

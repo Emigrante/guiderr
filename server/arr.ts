@@ -26,6 +26,52 @@ export function serviceFor(kind: ArrKind, is4k: boolean): ArrServiceKey {
   return `${kind}${is4k ? '4k' : ''}` as ArrServiceKey;
 }
 
+type Quality = 'hd' | '4k';
+
+/**
+ * Whether the regular and the 4K entry are the same Sonarr/Radarr, e.g. one server with a quality profile for each.
+ * It holds one copy of a title, so the title's quality profile says whether that is HD or 4K.
+ */
+export function isSharedArr(db: StoredDatabase, kind: ArrKind): boolean {
+  if (readyArrServices(db, kind).length < 2) return false;
+  const address = (service: ArrServiceKey) => cleanBaseUrl(db.integrations[service].url).toLowerCase();
+  return address(serviceFor(kind, false)) === address(serviceFor(kind, true));
+}
+
+interface ArrQuality {
+  resolution?: number;
+}
+
+interface ArrQualityProfile {
+  id: number;
+  name: string;
+  upgradeAllowed?: boolean;
+  /** Id of the quality or group it stops upgrading at. */
+  cutoff?: number;
+  /** A single quality, or a group (with its own id) of several. */
+  items?: Array<{ id?: number; allowed?: boolean; quality?: ArrQuality & { id: number }; items?: Array<{ quality?: ArrQuality }> }>;
+}
+
+const is2160 = (q: ArrQuality | undefined) => (q?.resolution || 0) >= 2160;
+
+/** Whether a profile aims for 4K: what it upgrades to is 2160p, or all it allows when it does not upgrade. */
+function is4kProfile(profile: ArrQualityProfile): boolean {
+  const allowed = (profile.items || []).filter((i) => i.allowed);
+  const aim = profile.upgradeAllowed ? allowed.filter((i) => (i.quality?.id ?? i.id) === profile.cutoff) : allowed;
+  const qualities = aim.flatMap((i) => (i.quality ? [i.quality] : (i.items || []).map((x) => x.quality)));
+  return qualities.length > 0 && qualities.every(is2160);
+}
+
+/** Says whether a title in this Sonarr/Radarr is HD or 4K, from its quality profile when the server is used for both. */
+export async function titleQuality(db: StoredDatabase, service: ArrServiceKey): Promise<(qualityProfileId?: number) => Quality> {
+  if (!isSharedArr(db, arrKind(service))) return () => (is4kService(service) ? '4k' : 'hd');
+  const profiles = await cached(`arr:profiles:${service}`, 5 * MINUTE, () =>
+    arrFetch<ArrQualityProfile[]>(db.integrations[service], '/api/v3/qualityprofile')
+  );
+  const in4k = new Set(profiles.filter(is4kProfile).map((p) => p.id));
+  return (id) => (id !== undefined && in4k.has(id) ? '4k' : 'hd');
+}
+
 /** Usual container names and the port each app listens on inside its container. */
 const ARR_CONTAINERS: ContainerGuess[] = [
   ...['sonarr', 'sonarr4k', 'sonarr-4k'].map((name) => ({ name, port: '8989' })),
@@ -134,12 +180,14 @@ function diskFor(folder: string, disks: Array<{ path: string; totalSpace?: numbe
 export async function getArrOptions(db: StoredDatabase, service: ArrServiceKey): Promise<ArrOptions> {
   const ep = db.integrations[service];
   const [profiles, folders, disks, tags] = await Promise.all([
-    arrFetch<Array<{ id: number; name: string }>>(ep, '/api/v3/qualityprofile'),
+    arrFetch<ArrQualityProfile[]>(ep, '/api/v3/qualityprofile'),
     arrFetch<Array<{ path: string; freeSpace?: number }>>(ep, '/api/v3/rootfolder'),
     // Only used for "free of total"; an older server without it still works.
     arrFetch<Array<{ path: string; freeSpace?: number; totalSpace?: number }>>(ep, '/api/v3/diskspace').catch(() => []),
     arrFetch<Array<{ id: number; label: string }>>(ep, '/api/v3/tag').catch(() => []),
   ]);
+  // With one server for both, "Automatic" for 4K is the first 4K profile, not just the first one.
+  const profiles4k = is4kService(service) && isSharedArr(db, arrKind(service)) ? profiles.filter(is4kProfile).map((p) => p.id) : undefined;
   return {
     qualityProfiles: profiles.map((p) => ({ id: p.id, name: p.name })),
     rootFolders: folders.map((f) => ({
@@ -149,10 +197,18 @@ export async function getArrOptions(db: StoredDatabase, service: ArrServiceKey):
     })),
     tags: tags.map((t) => ({ id: t.id, label: t.label })).sort((a, b) => a.label.localeCompare(b.label)),
     defaults: {
-      qualityProfileId: Number(ep.extra.qualityProfileId) || undefined,
+      qualityProfileId: Number(ep.extra.qualityProfileId) || profiles4k?.[0],
       rootFolder: String(ep.extra.rootFolder || '') || undefined,
     },
+    profiles4k,
   };
+}
+
+/** The 4K profile an HD title gets when it is wished for in 4K on the same server, or undefined when that does not apply. */
+export function upgradeProfile(options: ArrOptions, current: number | undefined): number | undefined {
+  const target = options.defaults?.qualityProfileId;
+  if (!options.profiles4k || !current || !target) return undefined;
+  return options.profiles4k.includes(target) && !options.profiles4k.includes(current) ? target : undefined;
 }
 
 export interface AddTargetChoice {
@@ -177,7 +233,7 @@ async function resolveAddTarget(db: StoredDatabase, service: ArrServiceKey, choi
   }
   const unknownTag = (choice.tags || []).find((id) => !options.tags.some((t) => t.id === id));
   if (unknownTag !== undefined) throw new Error(trSystem('tagGone', { service }));
-  const profileId = choice.qualityProfileId || Number(ep.extra.qualityProfileId) || options.qualityProfiles[0]?.id;
+  const profileId = choice.qualityProfileId || options.defaults?.qualityProfileId || options.qualityProfiles[0]?.id;
   const rootFolder = choice.rootFolder || String(ep.extra.rootFolder || '') || options.rootFolders[0]?.path;
   if (!profileId) throw new Error(trSystem('noProfile'));
   if (!rootFolder) throw new Error(trSystem('noRootFolder'));
@@ -200,6 +256,7 @@ export interface SonarrCalendarEpisode {
   finaleType?: string | null;
   series?: {
     title: string;
+    qualityProfileId?: number;
     year?: number;
     tvdbId?: number;
     tmdbId?: number;
@@ -217,6 +274,7 @@ export interface RadarrCalendarMovie {
   overview?: string;
   hasFile?: boolean;
   monitored?: boolean;
+  qualityProfileId?: number;
   digitalRelease?: string;
   movieFile?: { dateAdded?: string };
   physicalRelease?: string;
@@ -247,7 +305,15 @@ export interface LibraryIndex {
   seriesTmdb: { hd: Set<number>; '4k': Set<number> };
 }
 
-/** Everything that already exists in Sonarr/Radarr, used to hide titles that are already on the server. */
+/** The file of a movie or episode, with the quality it has. */
+interface ArrFile {
+  quality?: { quality?: ArrQuality };
+}
+
+/**
+ * Everything that already exists in Sonarr/Radarr, used to hide titles that are already on the server.
+ * A 4K title on a server used for both counts as HD too, since there is nothing more to get in HD.
+ */
 export function getLibraryIndex(db: StoredDatabase): Promise<LibraryIndex> {
   const services = readyArrServices(db);
   return cached(`arr:library:${services.join(',')}`, 5 * MINUTE, async () => {
@@ -259,29 +325,40 @@ export function getLibraryIndex(db: StoredDatabase): Promise<LibraryIndex> {
     };
     await Promise.all(
       services.map(async (service) => {
-        const quality = is4kService(service) ? '4k' : 'hd';
+        const shared = isSharedArr(db, arrKind(service));
         try {
+          const quality = await titleQuality(db, service);
+          const countsAs = (profileId?: number): Quality[] => {
+            const q = quality(profileId);
+            return shared && q === '4k' ? ['hd', '4k'] : [q];
+          };
           if (arrKind(service) === 'radarr') {
-            const movies = await arrFetch<Array<{ tmdbId: number; hasFile?: boolean }>>(
+            const movies = await arrFetch<Array<{ tmdbId: number; hasFile?: boolean; qualityProfileId?: number; movieFile?: ArrFile }>>(
               db.integrations[service],
               '/api/v3/movie',
               {},
               30000
             );
             for (const m of movies) {
-              index.movies[quality].add(m.tmdbId);
-              if (m.hasFile) index.movieFiles[quality].add(m.tmdbId);
+              for (const q of countsAs(m.qualityProfileId)) {
+                index.movies[q].add(m.tmdbId);
+                // On its way from HD to 4K: the file there now is still the HD one.
+                const stillHd = shared && q === '4k' && !is2160(m.movieFile?.quality?.quality);
+                if (m.hasFile && !stillHd) index.movieFiles[q].add(m.tmdbId);
+              }
             }
           } else {
-            const series = await arrFetch<Array<{ tvdbId?: number; tmdbId?: number }>>(
+            const series = await arrFetch<Array<{ tvdbId?: number; tmdbId?: number; qualityProfileId?: number }>>(
               db.integrations[service],
               '/api/v3/series',
               {},
               30000
             );
             for (const s of series) {
-              if (s.tvdbId) index.seriesTvdb[quality].add(s.tvdbId);
-              if (s.tmdbId) index.seriesTmdb[quality].add(s.tmdbId);
+              for (const q of countsAs(s.qualityProfileId)) {
+                if (s.tvdbId) index.seriesTvdb[q].add(s.tvdbId);
+                if (s.tmdbId) index.seriesTmdb[q].add(s.tmdbId);
+              }
             }
           }
         } catch {
@@ -317,7 +394,8 @@ type ArrSeries = Record<string, unknown> & {
 };
 
 /**
- * A title that is already in Sonarr/Radarr keeps its folder, but gets the quality profile the admin picked.
+ * A title that is already in Sonarr/Radarr keeps its folder, but gets the quality profile the admin picked
+ * (or a 4K one, when none was picked and it is in HD on a server used for both).
  * Returns the profile to set, or undefined when it stays as it is.
  */
 async function changedProfile(
@@ -326,9 +404,11 @@ async function changedProfile(
   current: number | undefined,
   wanted: number | undefined
 ): Promise<number | undefined> {
-  if (!wanted || wanted === current) return undefined;
-  const { qualityProfiles } = await getArrOptions(db, service);
-  if (!qualityProfiles.some((p) => p.id === wanted)) throw new Error(trSystem('profileGone', { service }));
+  if (wanted === current) return undefined;
+  if (!wanted && !(is4kService(service) && isSharedArr(db, arrKind(service)))) return undefined;
+  const options = await getArrOptions(db, service);
+  if (!wanted) return upgradeProfile(options, current);
+  if (!options.qualityProfiles.some((p) => p.id === wanted)) throw new Error(trSystem('profileGone', { service }));
   return wanted;
 }
 
@@ -345,6 +425,19 @@ export async function existingTitle(
   if (type === 'movie' && tmdbId) [found] = await arrFetch<ArrMovie[]>(ep, `/api/v3/movie?tmdbId=${tmdbId}`);
   if (type === 'series' && tvdbId) [found] = await arrFetch<ArrSeries[]>(ep, `/api/v3/series?tvdbId=${tvdbId}`);
   return found?.id ? { qualityProfileId: found.qualityProfileId, path: found.path } : null;
+}
+
+/** Whether a 4K wish is for a title that is in HD on the same server, so approving it upgrades what is there. */
+export async function isUpgradeTo4k(
+  db: StoredDatabase,
+  service: ArrServiceKey,
+  type: 'movie' | 'series',
+  tmdbId: number,
+  tvdbId: number | undefined
+): Promise<boolean> {
+  if (!is4kService(service) || !isSharedArr(db, arrKind(service))) return false;
+  const existing = await existingTitle(db, service, type, tmdbId, tvdbId);
+  return existing !== null && (await titleQuality(db, service))(existing.qualityProfileId) === 'hd';
 }
 
 export async function addMovie(
@@ -550,12 +643,16 @@ const holdsTitle = (r: MediaRequest) =>
  * What deleting a regretted wish does. Other users' wishes for the same title (and quality) are kept:
  * a movie someone else also wished for stays, and so do the seasons of a series others wished for.
  * A series loses only the regretted seasons, unless nothing else of it is left, then it is deleted.
+ * A server used for both HD and 4K has one copy of a title, so there the wishes count whatever the quality, and a
+ * title that was there before a 4K wish upgraded it is kept.
  */
 export async function planRegret(db: StoredDatabase, req: MediaRequest): Promise<RegretPlan> {
   const kind: ArrKind = req.mediaType === 'movie' ? 'radarr' : 'sonarr';
   const service = serviceFor(kind, req.is4k);
+  const shared = isSharedArr(db, kind);
   const others = db.requests.filter(
-    (r) => r.id !== req.id && r.mediaType === req.mediaType && r.tmdbId === req.tmdbId && r.is4k === req.is4k && holdsTitle(r)
+    (r) =>
+      r.id !== req.id && r.mediaType === req.mediaType && r.tmdbId === req.tmdbId && (shared || r.is4k === req.is4k) && holdsTitle(r)
   );
   const otherUsers = [...new Set(others.map((r) => r.username))].sort();
   const base = { service, otherUsers, inArr: false, seasons: [] as number[] };
@@ -564,6 +661,7 @@ export async function planRegret(db: StoredDatabase, req: MediaRequest): Promise
     ? req.arrId ?? (await findArrId(db, service, req.mediaType, req.tmdbId, req.tvdbId).catch(() => null))
     : null;
   if (!arrId) return { ...base, action: 'keep' };
+  if (req.wasOnServer) return { ...base, inArr: true, action: 'keep', wasOnServer: true };
 
   if (req.mediaType === 'movie') {
     const exists = await arrFetch<{ id?: number }>(db.integrations[service], `/api/v3/movie/${arrId}`).then(() => true, () => false);
@@ -703,6 +801,7 @@ export interface RadarrMovie {
   overview?: string;
   monitored?: boolean;
   hasFile?: boolean;
+  qualityProfileId?: number;
   status?: string;
   inCinemas?: string;
   digitalRelease?: string;
@@ -742,11 +841,19 @@ export async function seriesSeasonsOnServer(
     readyArrServices(db, 'sonarr').map(async (service) => {
       try {
         const [series] = await arrFetch<
-          Array<{ seasons?: Array<{ seasonNumber: number; monitored: boolean; statistics?: { episodeFileCount: number } }> }>
+          Array<{
+            qualityProfileId?: number;
+            seasons?: Array<{ seasonNumber: number; monitored: boolean; statistics?: { episodeFileCount: number } }>;
+          }>
         >(db.integrations[service], `/api/v3/series?tvdbId=${tvdbId}`);
-        result[is4kService(service) ? '4k' : 'hd'] = (series?.seasons || [])
+        if (!series) return;
+        const quality = (await titleQuality(db, service))(series.qualityProfileId);
+        const seasons = (series.seasons || [])
           .filter((s) => s.seasonNumber > 0 && (s.monitored || (s.statistics?.episodeFileCount || 0) > 0))
           .map((s) => s.seasonNumber);
+        result[quality] = seasons;
+        // One copy for both: there is nothing more to get in HD.
+        if (quality === '4k' && isSharedArr(db, 'sonarr')) result.hd = seasons;
       } catch {
         // unreachable server: treat as not on server
       }
@@ -757,7 +864,10 @@ export async function seriesSeasonsOnServer(
 
 // --- Request status ---------------------------------------------------------
 
-/** Whether a requested title has been downloaded (movie file, or all aired episodes of the requested seasons). */
+/**
+ * Whether a requested title has been downloaded (movie file, or all aired episodes of the requested seasons).
+ * A 4K wish on a server used for both may be for a title that was there in HD: then the files must be in 4K too.
+ */
 export async function isRequestComplete(
   db: StoredDatabase,
   service: ArrServiceKey,
@@ -765,20 +875,27 @@ export async function isRequestComplete(
   seasons: number[] | undefined
 ): Promise<boolean> {
   const ep = db.integrations[service];
+  // Not when the admin chose to leave the title on an HD profile: 4K files will then never come.
+  const needs4k = async (profileId?: number) =>
+    is4kService(service) && isSharedArr(db, arrKind(service)) && (await titleQuality(db, service))(profileId) === '4k';
   if (arrKind(service) === 'radarr') {
-    const movie = await arrFetch<{ hasFile?: boolean }>(ep, `/api/v3/movie/${arrId}`);
-    return Boolean(movie.hasFile);
+    const movie = await arrFetch<{ hasFile?: boolean; qualityProfileId?: number; movieFile?: ArrFile }>(ep, `/api/v3/movie/${arrId}`);
+    if (!movie.hasFile) return false;
+    return is2160(movie.movieFile?.quality?.quality) || !(await needs4k(movie.qualityProfileId));
   }
   const series = await arrFetch<{
+    qualityProfileId?: number;
     seasons?: Array<{ seasonNumber: number; statistics?: { episodeFileCount: number; episodeCount: number } }>;
   }>(ep, `/api/v3/series/${arrId}`);
   const relevant = (series.seasons || []).filter((s) =>
     seasons && seasons.length ? seasons.includes(s.seasonNumber) : s.seasonNumber > 0
   );
-  return (
+  const downloaded =
     relevant.length > 0 &&
-    relevant.every((s) => s.statistics && s.statistics.episodeCount > 0 && s.statistics.episodeFileCount >= s.statistics.episodeCount)
-  );
+    relevant.every((s) => s.statistics && s.statistics.episodeCount > 0 && s.statistics.episodeFileCount >= s.statistics.episodeCount);
+  if (!downloaded || !(await needs4k(series.qualityProfileId))) return downloaded;
+  const files = await arrFetch<Array<ArrFile & { seasonNumber: number }>>(ep, `/api/v3/episodefile?seriesId=${arrId}`, {}, 20000);
+  return files.filter((f) => relevant.some((s) => s.seasonNumber === f.seasonNumber)).every((f) => is2160(f.quality?.quality));
 }
 
 /** Id of a movie/series that is already in this Sonarr/Radarr, or null. */

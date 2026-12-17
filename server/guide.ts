@@ -1,10 +1,10 @@
-import type { ArrServiceKey, EpisodeMarker, GuideItem, GuideResponse, LanguageCode } from '../src/types.ts';
+import type { EpisodeMarker, GuideItem, GuideResponse, LanguageCode } from '../src/types.ts';
 import { trSystem } from './i18n.ts';
 import {
   arrKind,
   getCalendar,
-  is4kService,
   readyArrServices,
+  titleQuality,
   type RadarrCalendarMovie,
   type SonarrCalendarEpisode,
 } from './arr.ts';
@@ -44,8 +44,7 @@ function markAvailable(item: GuideItem, dateAdded?: string) {
   if (dateAdded && (!item.availableAt || dateAdded < item.availableAt)) item.availableAt = dateAdded;
 }
 
-function addQuality(item: GuideItem, service: ArrServiceKey) {
-  const q = is4kService(service) ? '4k' : 'hd';
+function addQuality(item: GuideItem, q: GuideItem['qualities'][number]) {
   if (!item.qualities.includes(q)) item.qualities.push(q);
   item.qualities.sort();
 }
@@ -63,6 +62,7 @@ async function collectItems(
   await Promise.all(
     readyArrServices(db).map(async (service) => {
       try {
+        const quality = await titleQuality(db, service);
         if (arrKind(service) === 'sonarr') {
           const episodes = await getCalendar<SonarrCalendarEpisode>(db, service, start, end);
           for (const ep of episodes) {
@@ -92,7 +92,7 @@ async function collectItems(
             }
             if ('finaleType' in ep) finaleKnown.add(key);
             if (ep.hasFile) markAvailable(item, ep.episodeFile?.dateAdded);
-            addQuality(item, service);
+            addQuality(item, quality(ep.series.qualityProfileId));
           }
         } else {
           const movies = await getCalendar<RadarrCalendarMovie>(db, service, start, end);
@@ -126,7 +126,7 @@ async function collectItems(
                 byKey.set(key, item);
               }
               if (movie.hasFile) markAvailable(item, movie.movieFile?.dateAdded);
-              addQuality(item, service);
+              addQuality(item, quality(movie.qualityProfileId));
             }
           }
         }

@@ -216,6 +216,7 @@ export interface TranslationDict extends AdminTranslationDict {
   regretPlanOthers: string;
   regretPlanKeptSeasons: string;
   regretPlanMissing: string;
+  regretPlanWasThere: string;
   regretPlanScan: string;
   regretPlanKeep: string;
   markAvailableAction: string;
@@ -476,6 +477,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} har også ønsket dette, så det blir liggende. Slett fjerner bare ønsket til {user}.',
     regretPlanKeptSeasons: 'Sesong {seasons} beholdes fordi {users} også har ønsket den.',
     regretPlanMissing: 'Finnes ikke lenger i {service}. Slett fjerner bare ønsket.',
+    regretPlanWasThere: 'Tittelen var på serveren før dette 4K-ønsket, så den blir liggende. Slett fjerner bare ønsket.',
     regretPlanScan: '{media} skanner biblioteket etterpå, så tittelen forsvinner der også.',
     regretPlanKeep: 'Behold: alt blir liggende, og {user} får beskjed.',
     markAvailableAction: 'Marker tilgjengelig',
@@ -729,6 +731,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} har också önskat detta, så det ligger kvar. Ta bort tar bara bort önskemålet från {user}.',
     regretPlanKeptSeasons: 'Säsong {seasons} behålls eftersom {users} också har önskat den.',
     regretPlanMissing: 'Finns inte längre i {service}. Ta bort tar bara bort önskemålet.',
+    regretPlanWasThere: 'Titeln fanns på servern före det här 4K-önskemålet, så den blir kvar. Ta bort tar bara bort önskemålet.',
     regretPlanScan: '{media} skannar biblioteket efteråt, så titeln försvinner där också.',
     regretPlanKeep: 'Behåll: allt ligger kvar och {user} får besked.',
     markAvailableAction: 'Markera tillgänglig',
@@ -982,6 +985,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} har også ønsket dette, så det bliver liggende. Slet fjerner kun ønsket fra {user}.',
     regretPlanKeptSeasons: 'Sæson {seasons} beholdes, fordi {users} også har ønsket den.',
     regretPlanMissing: 'Findes ikke længere i {service}. Slet fjerner kun ønsket.',
+    regretPlanWasThere: 'Titlen var på serveren før dette 4K-ønske, så den bliver liggende. Slet fjerner kun ønsket.',
     regretPlanScan: '{media} scanner biblioteket bagefter, så titlen forsvinder også der.',
     regretPlanKeep: 'Behold: alt bliver liggende, og {user} får besked.',
     markAvailableAction: 'Markér tilgængelig',
@@ -1235,6 +1239,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: 'Myös {users} on toivonut tätä, joten se jää. Poista poistaa vain käyttäjän {user} toiveen.',
     regretPlanKeptSeasons: 'Kaudet {seasons} säilytetään, koska myös {users} on toivonut niitä.',
     regretPlanMissing: 'Ei enää palvelussa {service}. Poista poistaa vain toiveen.',
+    regretPlanWasThere: 'Nimike oli palvelimella ennen tätä 4K-toivetta, joten se säilyy. Poista poistaa vain toiveen.',
     regretPlanScan: '{media} tarkistaa kirjaston jälkeenpäin, joten nimike katoaa sieltäkin.',
     regretPlanKeep: 'Säilytä: kaikki jää, ja {user} saa ilmoituksen.',
     markAvailableAction: 'Merkitse saatavilla olevaksi',
@@ -1488,6 +1493,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} also wished for this, so it stays. Delete only removes the wish of {user}.',
     regretPlanKeptSeasons: 'Season {seasons} is kept because {users} also wished for it.',
     regretPlanMissing: 'No longer in {service}. Delete only removes the wish.',
+    regretPlanWasThere: 'The title was on the server before this 4K wish, so it is kept. Delete only removes the wish.',
     regretPlanScan: '{media} scans the library afterwards, so the title disappears there too.',
     regretPlanKeep: 'Keep: everything stays, and {user} is told.',
     markAvailableAction: 'Mark available',
@@ -1741,6 +1747,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} hat sich das auch gewünscht, also bleibt es. Löschen entfernt nur den Wunsch von {user}.',
     regretPlanKeptSeasons: 'Staffel {seasons} bleibt, weil {users} sie sich auch gewünscht hat.',
     regretPlanMissing: 'Nicht mehr in {service}. Löschen entfernt nur den Wunsch.',
+    regretPlanWasThere: 'Der Titel war schon vor diesem 4K-Wunsch auf dem Server und bleibt deshalb erhalten. Löschen entfernt nur den Wunsch.',
     regretPlanScan: '{media} durchsucht die Mediathek danach, sodass der Titel auch dort verschwindet.',
     regretPlanKeep: 'Behalten: Alles bleibt, und {user} wird informiert.',
     markAvailableAction: 'Als verfügbar markieren',
@@ -1994,6 +2001,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} a aussi souhaité ce titre, il est donc conservé. Supprimer retire seulement le souhait de {user}.',
     regretPlanKeptSeasons: 'La saison {seasons} est conservée, car {users} l’a aussi souhaitée.',
     regretPlanMissing: 'N’est plus dans {service}. Supprimer retire seulement le souhait.',
+    regretPlanWasThere: 'Le titre était sur le serveur avant ce souhait en 4K, il est donc conservé. Supprimer retire seulement le souhait.',
     regretPlanScan: '{media} analyse ensuite la bibliothèque, le titre y disparaît donc aussi.',
     regretPlanKeep: 'Garder : tout est conservé et {user} est prévenu.',
     markAvailableAction: 'Marquer comme disponible',
@@ -2247,6 +2255,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} también lo solicitó, así que se queda. Eliminar solo quita la solicitud de {user}.',
     regretPlanKeptSeasons: 'La temporada {seasons} se conserva porque {users} también la solicitó.',
     regretPlanMissing: 'Ya no está en {service}. Eliminar solo quita la solicitud.',
+    regretPlanWasThere: 'El título ya estaba en el servidor antes de esta solicitud en 4K, así que se conserva. Eliminar solo quita la solicitud.',
     regretPlanScan: 'Después, {media} analiza la biblioteca, así que el título también desaparece allí.',
     regretPlanKeep: 'Conservar: todo se queda y {user} recibe un aviso.',
     markAvailableAction: 'Marcar como disponible',
@@ -2500,6 +2509,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: 'Anche {users} lo ha richiesto, quindi resta. Elimina rimuove solo la richiesta di {user}.',
     regretPlanKeptSeasons: 'La stagione {seasons} resta perché anche {users} l’ha richiesta.',
     regretPlanMissing: 'Non è più in {service}. Elimina rimuove solo la richiesta.',
+    regretPlanWasThere: 'Il titolo era sul server prima di questa richiesta in 4K, quindi resta. Elimina rimuove solo la richiesta.',
     regretPlanScan: 'Poi {media} analizza la libreria, quindi il titolo scompare anche lì.',
     regretPlanKeep: 'Tieni: resta tutto e {user} riceve un avviso.',
     markAvailableAction: 'Segna come disponibile',
@@ -2753,6 +2763,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} também pediu isto, então continua. Remover só tira o pedido de {user}.',
     regretPlanKeptSeasons: 'A temporada {seasons} é mantida porque {users} também a pediu.',
     regretPlanMissing: 'Não está mais no {service}. Remover só tira o pedido.',
+    regretPlanWasThere: 'O título já estava no servidor antes deste pedido em 4K, então ele fica. Remover só tira o pedido.',
     regretPlanScan: 'Depois, o {media} verifica a biblioteca, então o título some de lá também.',
     regretPlanKeep: 'Manter: tudo continua e {user} é avisado.',
     markAvailableAction: 'Marcar como disponível',
@@ -3006,6 +3017,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: '{users} wenste dit ook, dus het blijft. Verwijderen haalt alleen de wens van {user} weg.',
     regretPlanKeptSeasons: 'Seizoen {seasons} blijft omdat {users} het ook wenste.',
     regretPlanMissing: 'Staat niet meer in {service}. Verwijderen haalt alleen de wens weg.',
+    regretPlanWasThere: 'De titel stond al op de server vóór deze 4K-wens en blijft dus staan. Verwijderen haalt alleen de wens weg.',
     regretPlanScan: '{media} scant daarna de bibliotheek, dus de titel verdwijnt daar ook.',
     regretPlanKeep: 'Houden: alles blijft en {user} krijgt een melding.',
     markAvailableAction: 'Als beschikbaar markeren',
@@ -3259,6 +3271,7 @@ const TEXTS: Record<TextLanguage, TranslationDict> = {
     regretPlanOthers: 'O to prosi także: {users}, więc zostaje. Usuń usuwa tylko prośbę użytkownika {user}.',
     regretPlanKeptSeasons: 'Sezon {seasons} zostaje, bo prosi o niego także: {users}.',
     regretPlanMissing: 'Nie ma już tego w {service}. Usuń usuwa tylko prośbę.',
+    regretPlanWasThere: 'Tytuł był na serwerze przed tą prośbą o 4K, więc zostaje. Usuń usuwa tylko prośbę.',
     regretPlanScan: '{media} przeskanuje potem bibliotekę, więc tytuł zniknie także tam.',
     regretPlanKeep: 'Zachowaj: wszystko zostaje, a {user} dostanie powiadomienie.',
     markAvailableAction: 'Oznacz jako dostępne',

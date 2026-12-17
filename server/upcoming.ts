@@ -1,5 +1,5 @@
 import type { LanguageCode, UpcomingMovie, UpcomingResponse } from '../src/types.ts';
-import { is4kService, listMovies, readyArrServices, type RadarrMovie } from './arr.ts';
+import { listMovies, readyArrServices, titleQuality, type RadarrMovie } from './arr.ts';
 import { cached, mapLimit } from './http.ts';
 import type { StoredDatabase } from './store.ts';
 import { getDetails, isTmdbReady } from './tmdb.ts';
@@ -25,8 +25,9 @@ export function buildUpcoming(db: StoredDatabase, lang: LanguageCode): Promise<U
     await Promise.all(
       services.map(async (service) => {
         let movies: RadarrMovie[];
+        let quality: Awaited<ReturnType<typeof titleQuality>>;
         try {
-          movies = await listMovies(db, service);
+          [movies, quality] = await Promise.all([listMovies(db, service), titleQuality(db, service)]);
         } catch (err) {
           warnings.push(`${service}: ${err instanceof Error ? err.message : tr(lang, 'moviesFailed')}`);
           return;
@@ -47,7 +48,7 @@ export function buildUpcoming(db: StoredDatabase, lang: LanguageCode): Promise<U
             };
             byTmdb.set(m.tmdbId, item);
           }
-          const q = is4kService(service) ? '4k' : 'hd';
+          const q = quality(m.qualityProfileId);
           if (!item.qualities.includes(q)) item.qualities.push(q);
           item.qualities.sort();
           item.inCinemas ||= m.inCinemas;

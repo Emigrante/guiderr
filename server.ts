@@ -27,10 +27,13 @@ import {
   findSeasonRepairs,
   getArrOptions,
   getLibraryIndex,
+  isSharedArr,
+  isUpgradeTo4k,
   planRegret,
   repairSeasons,
   serviceFor,
   seriesSeasonsOnServer,
+  upgradeProfile,
   type LibraryIndex,
 } from './server/arr.ts';
 import { decryptSecret, encryptSecret, generateToken, secretsMatch } from './server/crypto.ts';
@@ -1184,7 +1187,7 @@ async function startServer() {
       const options = await getArrOptions(db, service);
       if (type === 'movie' || type === 'series') {
         const found = await existingTitle(db, service, type, Number(tmdbId) || undefined, Number(tvdbId) || undefined).catch(() => null);
-        if (found) options.existing = found;
+        if (found) options.existing = { ...found, upgradeProfileId: upgradeProfile(options, found.qualityProfileId) };
       }
       res.json(options);
     } catch (err) {
@@ -1554,6 +1557,9 @@ async function startServer() {
         reqRecord.requestedSeasons = chosen;
       }
       try {
+        // Kept from an earlier try that failed halfway, when the title may have got its 4K profile already.
+        reqRecord.wasOnServer ||=
+          (await isUpgradeTo4k(db, service, reqRecord.mediaType, reqRecord.tmdbId, reqRecord.tvdbId)) || undefined;
         reqRecord.arrId =
           reqRecord.mediaType === 'movie'
             ? await addMovie(db, service, reqRecord.tmdbId, choice)
@@ -1840,12 +1846,15 @@ async function startServer() {
     });
 
     const nowIso = new Date().toISOString();
+    let checkArr = source === 'sonarr' && event === 'Download' && matches.length > 0;
     for (const r of matches) {
       if (event === 'Grab' && r.status === 'approved') {
         r.status = 'downloading';
         r.updatedAt = nowIso;
       } else if (event === 'Download' && r.mediaType === 'movie') {
-        markRequestAvailable(db, r);
+        // One Radarr for both: the file may be the HD one, so ask Radarr.
+        if (r.is4k && isSharedArr(db, 'radarr')) checkArr = true;
+        else markRequestAvailable(db, r);
       }
     }
     const title = payload.movie?.title || payload.series?.title || '';
@@ -1853,7 +1862,7 @@ async function startServer() {
     saveStore(db);
 
     // Series are complete only when all requested seasons are in, so check Sonarr after imports.
-    if (source === 'sonarr' && event === 'Download' && matches.length) {
+    if (checkArr) {
       void refreshRequestStatuses(db).then((n) => n && saveStore(db));
     }
     res.json({ received: true, source, event, matchedRequests: matches.map((r) => r.id) });

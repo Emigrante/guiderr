@@ -32,6 +32,7 @@ function planLines(plan: RegretPlan, request: MediaRequest, t: TranslationDict):
   const service = serviceName(plan.service);
   const users = plan.otherUsers.join(', ');
   if (!plan.inArr) return [fill(t.regretPlanMissing, { service })];
+  if (plan.wasOnServer) return [t.regretPlanWasThere];
   if (plan.action === 'keep') return [fill(t.regretPlanOthers, { users, user: request.username })];
   const lines =
     plan.action === 'deleteSeasons'

@@ -103,9 +103,9 @@ export const RequestDialog: React.FC<{
           body.rootFolders.find((f) => f.path === body.defaults?.rootFolder) ||
           [...body.rootFolders].sort((a, b) => (b.freeSpace || 0) - (a.freeSpace || 0))[0];
         setRootFolder(preferred?.path || '');
-        // A title that is already there starts on the profile it has now.
+        // A title that is already there starts on the profile it has now, unless it is to go from HD to 4K.
         setQualityProfileId(
-          body.existing?.qualityProfileId || body.defaults?.qualityProfileId || body.qualityProfiles[0]?.id || ''
+          body.existing?.upgradeProfileId || body.existing?.qualityProfileId || body.defaults?.qualityProfileId || body.qualityProfiles[0]?.id || ''
         );
       })
       .catch((err) => !cancelled && setOptionsError(err instanceof Error ? err.message : t.errorGeneric));
