@@ -26,7 +26,7 @@ export interface ChangelogEntry extends ChangelogSection {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '2.1.0',
-    date: '2026-12-18',
+    date: '2026-12-19',
     items: {
       no: [
         '**Søk med IMDb-lenke:** Lim inn en lenke fra IMDb, eller bare ID-en (tt0903747), under **Legg til ønske**, så finner Guiderr akkurat den tittelen. En lenke til en episode gir serien. Tittelvinduet har også fått en lenke til IMDb.',

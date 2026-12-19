@@ -53,12 +53,12 @@ It runs as a single Docker container, needs no database, and is available in **1
 **The guide**
 - New episodes and digital movie releases from Sonarr and Radarr, day by day, with posters.
 - Green when a title is on the server (with the time it arrived), red when it is missing or not out yet.
-- Series and season premieres, season, mid-season and series finales, and 4K marks.
+- Series and season premieres, season, mid-season and series finales, and 4K marks, also when one Sonarr or Radarr handles both HD and 4K.
 - **Upcoming movies:** movies in Radarr that are still waiting for a digital release.
 
 **Wishes**
 - Browse movies and series that are not on your server by top list (trending, top rated, in cinemas now, box office hits, on TV now, and with Trakt: most watched and most downloaded), streaming service (Netflix, HBO Max, Disney+, NRK TV …), 22 genres or theme, or search by title or IMDb link.
-- Choose seasons and 4K; seasons already on the server or already wished for are shown but locked.
+- Choose seasons and 4K; seasons already on the server or already wished for are shown but locked. Titles you have in HD can be wished for in 4K, with separate 4K servers or one Sonarr/Radarr for both.
 - Other users' wishes have their own **User wishes** page for the administrator, with a badge counting those waiting.
 - Click a wish to see the title (poster, overview, genres, rating, who wished for it) and, for series, which seasons were wished for, which were not and which are already on the server. Approve right there with folder (showing free space), quality profile and tags, and add or leave out seasons; the title is added to Sonarr or Radarr and searched for. A title that is already there keeps its folder and gets the profile you choose. Only the wished seasons are monitored in Sonarr, and Guiderr checks afterwards that they really are, so they are downloaded. The wish turns *Available* by itself when the download is done.
 - **Decline with a reason:** when you decline a wish you can write why (optional). The user sees it on the wish, in an in-app notification and in the e-mail.
@@ -128,7 +128,7 @@ services:
 Open `http://<server-ip>:3000` (or your domain, if the install script set up a web server):
 
 1. Pick your language in the drop-down, **sign in** and choose your media server: Plex, Jellyfin or Emby. The first account becomes the administrator. For Jellyfin and Emby you also give the server's address (such as `http://192.168.1.10:8096`) and sign in with an administrator account on it.
-2. In **Admin → Integrations**, check the media server (for Plex, choose your server), paste your TMDB key, and connect Sonarr and Radarr. Guiderr knows whether it runs in Docker: if a Sonarr/Radarr address does not reach it from there (such as `localhost` inside a container), it tries the Docker host and the usual container names, checks them with the API key and tells you where it found it. Optionally add a free Trakt Client ID for the *Most watched* and *Most downloaded* lists.
+2. In **Admin → Integrations**, check the media server (for Plex, choose your server), paste your TMDB key, and connect Sonarr and Radarr. Guiderr knows whether it runs in Docker: if a Sonarr/Radarr address does not reach it from there (such as `localhost` inside a container), it tries the Docker host and the usual container names, checks them with the API key and tells you where it found it. Optionally add a free Trakt Client ID for the *Most watched* and *Most downloaded* lists, and to fill in when a search finds little on TMDB or a series has no TVDB id there.
 3. Share the address with your users. Everyone with an account on your media server can sign in.
 4. Used Seerr before? In **Admin → Plex Users** (Jellyfin Users, Emby Users) **→ Import from Seerr**, enter the Seerr address (the one you open Seerr with, e.g. `http://192.168.1.10:5055`, not a login page in front of Seerr) and API key. Guiderr knows whether it runs in Docker: if the address does not reach Seerr from there (such as `localhost` inside a container), it tries the Docker host and the usual Seerr container names and tells you where it found Seerr. Then import the users you want and their request history. See [Moving from Seerr](docs/GUIDE.md#moving-from-seerr).
 5. Added series with an earlier version and the wished seasons are unchecked in Sonarr? Run **Admin → Integrations → Repair seasons in Sonarr**. See [Repair seasons in Sonarr](docs/GUIDE.md#repair-seasons-in-sonarr).
