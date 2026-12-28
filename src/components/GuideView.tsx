@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Disc3, MonitorPlay, R
 import type { EpisodeMarker, GuideItem, GuideResponse, LanguageCode, MediaType } from '../types';
 import { clockOptions, fill, formatServerText, localeFor, type TranslationDict } from '../i18n/translations';
 import { POSTER_PLACEHOLDER, resolvePosterSrc } from '../utils/mediaArtwork';
+import { MediaLink, useMediaLinks } from './MediaLink';
 
 type GuideFilter = 'all' | 'movie' | 'series' | 'series_premiere' | 'season_premiere' | 'finale';
 
@@ -72,6 +73,8 @@ export const GuideView: React.FC<GuideViewProps> = ({ language, serverName, t, r
   useEffect(() => {
     void load();
   }, [load]);
+
+  const mediaLink = useMediaLinks((data?.items || []).filter((item) => item.downloaded), requestHeaders);
 
   const filtered = useMemo(() => {
     const items = data?.items || [];
@@ -209,7 +212,14 @@ export const GuideView: React.FC<GuideViewProps> = ({ language, serverName, t, r
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
                   {items.map((item) => (
-                    <GuideCard key={item.id} item={item} t={t} locale={locale} onSelect={onSelectTitle} />
+                    <GuideCard
+                      key={item.id}
+                      item={item}
+                      t={t}
+                      locale={locale}
+                      mediaUrl={item.downloaded ? mediaLink(item) : undefined}
+                      onSelect={onSelectTitle}
+                    />
                   ))}
                 </div>
               </section>
@@ -233,8 +243,10 @@ const GuideCard: React.FC<{
   item: GuideItem;
   t: TranslationDict;
   locale: string;
+  /** The title on the media server. */
+  mediaUrl?: string;
   onSelect: (type: MediaType, tmdbId: number) => void;
-}> = ({ item, t, locale, onSelect }) => {
+}> = ({ item, t, locale, mediaUrl, onSelect }) => {
   const clickable = Boolean(item.tmdbId);
   const isSeries = item.type === 'series';
   const time = isSeries
@@ -242,11 +254,10 @@ const GuideCard: React.FC<{
     : null;
 
   return (
-    <button
-      type="button"
-      disabled={!clickable}
-      onClick={() => item.tmdbId && onSelect(item.type, item.tmdbId)}
-      className="group flex w-full flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#131924] text-left transition-all hover:-translate-y-0.5 hover:border-white/25 hover:shadow-xl hover:shadow-black/40 disabled:cursor-default disabled:hover:translate-y-0 cursor-pointer"
+    <div
+      className={`group relative isolate flex w-full flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#131924] transition-all focus-within:border-white/25 hover:border-white/25 hover:shadow-xl hover:shadow-black/40 ${
+        clickable ? 'hover:-translate-y-0.5' : ''
+      }`}
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0B0F17]">
         <img
@@ -276,7 +287,7 @@ const GuideCard: React.FC<{
             )}
           </div>
         )}
-        <AvailabilityBanner item={item} t={t} locale={locale} />
+        <AvailabilityBanner item={item} t={t} locale={locale} mediaUrl={mediaUrl} />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3">
@@ -302,7 +313,18 @@ const GuideCard: React.FC<{
 
         <div className="min-w-0">
           <p className="font-display text-sm font-bold text-white truncate" title={item.title}>
-            {item.title}
+            {/* Covers the whole card, except the link on the banner. */}
+            {clickable ? (
+              <button
+                type="button"
+                onClick={() => item.tmdbId && onSelect(item.type, item.tmdbId)}
+                className="block max-w-full truncate text-left cursor-pointer after:absolute after:inset-0"
+              >
+                {item.title}
+              </button>
+            ) : (
+              item.title
+            )}
           </p>
           <p className="mt-0.5 text-xs text-sky-300/90 truncate" title={item.episodeTitle || undefined}>
             {isSeries ? item.episodeTitle || ' ' : item.year || ' '}
@@ -322,15 +344,20 @@ const GuideCard: React.FC<{
           )}
         </div>
       </div>
-    </button>
+    </div>
   );
 };
 
 /**
  * Banner across the bottom of the poster: green with the arrival time when the file is on the server,
- * red when it is missing or has not aired yet (with the air time).
+ * red when it is missing or has not aired yet (with the air time). "Available" opens the title on the media server.
  */
-const AvailabilityBanner: React.FC<{ item: GuideItem; t: TranslationDict; locale: string }> = ({ item, t, locale }) => {
+const AvailabilityBanner: React.FC<{ item: GuideItem; t: TranslationDict; locale: string; mediaUrl?: string }> = ({
+  item,
+  t,
+  locale,
+  mediaUrl,
+}) => {
   const released = new Date(item.date).getTime() <= Date.now();
   const ok = item.downloaded;
   const Icon = ok ? CheckCircle2 : XCircle;
@@ -345,14 +372,16 @@ const AvailabilityBanner: React.FC<{ item: GuideItem; t: TranslationDict; locale
           : 'border-red-500 bg-gradient-to-t from-red-950 via-red-900/85 to-transparent'
       }`}
     >
-      <p
-        className={`flex items-center justify-center gap-1 text-xs font-extrabold uppercase tracking-wider drop-shadow ${
+      <MediaLink
+        href={mediaUrl}
+        label={t.openInMedia}
+        className={`${mediaUrl ? 'relative z-10' : ''} flex items-center justify-center gap-1 text-xs font-extrabold uppercase tracking-wider drop-shadow ${
           ok ? 'text-emerald-300' : 'text-red-300'
         }`}
       >
         <Icon className="h-3.5 w-3.5 shrink-0" />
         <span className="leading-tight">{label}</span>
-      </p>
+      </MediaLink>
       {when && <p className="mt-0.5 text-xs font-bold text-white tabular-nums drop-shadow">{when}</p>}
     </div>
   );

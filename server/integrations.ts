@@ -7,7 +7,9 @@ import { cleanBaseUrl, clearCache, fetchWithTimeout } from './http.ts';
 import { ARR_SERVICES, appendLog, isEndpointReady, type StoredDatabase, type StoredPlexServer } from './store.ts';
 import { testTmdb } from './tmdb.ts';
 import { testTrakt } from './trakt.ts';
+import { testOmdb } from './omdb.ts';
 import { refreshJellyfinLikeLibraries, testJellyfinLike } from './jellyfin.ts';
+import { forgetLibrary } from './mediaLinks.ts';
 import { tr, trSystem } from './i18n.ts';
 
 const PLEX_PRODUCT = 'Guiderr';
@@ -187,6 +189,10 @@ export async function testServiceConnection(service: ServiceKey, db: StoredDatab
     if (!decryptSecret(db.integrations.trakt.secretEncrypted)) return { ok: false, message: trSystem('apiKeyMissing') };
     return testTrakt(db);
   }
+  if (service === 'omdb') {
+    if (!decryptSecret(db.integrations.omdb.secretEncrypted)) return { ok: false, message: trSystem('apiKeyMissing') };
+    return testOmdb(db);
+  }
   const ep = db.integrations[service];
   if (!ep.url.trim()) return { ok: false, message: trSystem('urlMissing') };
   if (!decryptSecret(ep.secretEncrypted)) return { ok: false, message: trSystem('apiKeyMissing') };
@@ -237,22 +243,24 @@ export function createNotificationForRequestEvent(
   db: StoredDatabase,
   req: MediaRequest,
   user: UserAccount | undefined,
-  eventType: 'request_approved' | 'request_declined' | 'media_available'
+  eventType: 'request_approved' | 'request_declined' | 'request_declined_4k' | 'media_available'
 ): void {
   const isAvailable = eventType === 'media_available';
   // In the language the user has chosen, else the system language.
   const lang = user?.language ?? db.settings.defaultLanguage;
+  const service = `${req.mediaType === 'movie' ? 'Radarr' : 'Sonarr'}${req.is4k ? ' (4K)' : ''}`;
   const message =
     eventType === 'request_declined'
       ? req.declineReason
         ? tr(lang, 'notifDeclinedReason', { title: req.mediaTitle, reason: req.declineReason })
         : tr(lang, 'notifDeclined', { title: req.mediaTitle })
-      : isAvailable
-        ? tr(lang, 'notifAvailable', { title: req.mediaTitle })
-        : tr(lang, 'notifApproved', {
-            title: req.mediaTitle,
-            service: `${req.mediaType === 'movie' ? 'Radarr' : 'Sonarr'}${req.is4k ? ' (4K)' : ''}`,
-          });
+      : eventType === 'request_declined_4k'
+        ? req.declined4k?.reason
+          ? tr(lang, 'notifDeclined4kReason', { title: req.mediaTitle, service, reason: req.declined4k.reason })
+          : tr(lang, 'notifDeclined4k', { title: req.mediaTitle, service })
+        : isAvailable
+          ? tr(lang, 'notifAvailable', { title: req.mediaTitle })
+          : tr(lang, 'notifApproved', { title: req.mediaTitle, service });
 
   db.notifications.unshift({
     id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -349,6 +357,7 @@ export function markRequestAvailable(db: StoredDatabase, req: MediaRequest): voi
   req.availableAt = nowIso;
   req.updatedAt = nowIso;
   if (!req.approvedAt) req.approvedAt = nowIso;
+  forgetLibrary();
   createNotificationForRequestEvent(
     db,
     req,
@@ -385,7 +394,7 @@ export async function runFullIntegrationSync(db: StoredDatabase): Promise<{
   const syncedSources: string[] = [];
   clearCache();
 
-  for (const service of ['plex', 'tmdb', 'trakt', ...ARR_SERVICES] as ServiceKey[]) {
+  for (const service of ['plex', 'tmdb', 'trakt', 'omdb', ...ARR_SERVICES] as ServiceKey[]) {
     const ep = db.integrations[service];
     if (!ep.enabled) continue;
     const result = await testServiceConnection(service, db);

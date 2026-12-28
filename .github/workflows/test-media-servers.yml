@@ -3,7 +3,8 @@
 #   build      type check and production build
 #   jellyfin   a fresh Jellyfin in Docker: first-run wizard, an admin and an ordinary user, then every way of
 #   emby       signing in to a fresh Guiderr (first admin, users, Quick Connect, refused sign-ins), the
-#              connection test, API key, library scan and turning off a user's access
+#              connection test, API key, library scan, links to titles, administrators in Guiderr and turning off
+#              a user's access
 #   migration  a store from Guiderr 1.x (Plex only) carries over: owner, users, sessions and settings
 #
 # The scripts are in .github/scripts.
@@ -67,7 +68,9 @@ jobs:
           NODE_ENV: development
       - run: npm run build
       - name: Start ${{ matrix.server }}
-        run: docker run -d --name media -p 8096:8096 ${{ matrix.image }}
+        run: |
+          node .github/scripts/media-server-test.mjs files "$RUNNER_TEMP/media"
+          docker run -d --name media -p 8096:8096 -v "$RUNNER_TEMP/media:/media:ro" ${{ matrix.image }}
       - name: First-run wizard and users
         run: node .github/scripts/media-server-test.mjs setup ${{ matrix.server }} http://127.0.0.1:8096
       - name: Start Guiderr

@@ -74,6 +74,7 @@ export interface StoredDatabase {
     emby: StoredIntegrationEndpoint;
     tmdb: StoredIntegrationEndpoint;
     trakt: StoredIntegrationEndpoint;
+    omdb: StoredIntegrationEndpoint;
     sonarr: StoredIntegrationEndpoint;
     sonarr4k: StoredIntegrationEndpoint;
     radarr: StoredIntegrationEndpoint;
@@ -278,6 +279,7 @@ function createSeedStore(): StoredDatabase {
       emby: emptyEndpoint({ serverName: '', serverId: '' }),
       tmdb: emptyEndpoint(),
       trakt: emptyEndpoint(),
+      omdb: emptyEndpoint(),
       sonarr: emptyEndpoint(),
       sonarr4k: emptyEndpoint(),
       radarr: emptyEndpoint(),
@@ -378,7 +380,7 @@ function migrateStore(raw: Record<string, unknown>): StoredDatabase {
   for (const key of ['jellyfin', 'emby'] as const) {
     if (!db.integrations[key]) db.integrations[key] = emptyEndpoint({ serverName: '', serverId: '' });
   }
-  for (const key of ['tmdb', 'trakt', 'sonarr', 'sonarr4k', 'radarr', 'radarr4k'] as const) {
+  for (const key of ['tmdb', 'trakt', 'omdb', 'sonarr', 'sonarr4k', 'radarr', 'radarr4k'] as const) {
     if (!db.integrations[key]) db.integrations[key] = emptyEndpoint();
     // Older versions stored a Norwegian placeholder; the panel now shows its own text.
     if (db.integrations[key].lastMessage === 'Ikke konfigurert') db.integrations[key].lastMessage = '';
@@ -530,6 +532,7 @@ export function toPublicIntegrations(db: StoredDatabase): IntegrationsPublicView
     emby: mapEndpoint(db.integrations.emby),
     tmdb: mapEndpoint(db.integrations.tmdb),
     trakt: mapEndpoint(db.integrations.trakt),
+    omdb: mapEndpoint(db.integrations.omdb),
     sonarr: mapEndpoint(db.integrations.sonarr),
     sonarr4k: mapEndpoint(db.integrations.sonarr4k),
     radarr: mapEndpoint(db.integrations.radarr),

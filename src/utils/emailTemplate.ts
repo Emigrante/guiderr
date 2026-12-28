@@ -551,6 +551,24 @@ export const EMAIL_MACROS: MacroInfo[] = [
     },
   },
   {
+    name: 'media_link',
+    no: 'medielenke',
+    description: {
+      en: 'Link to the title on the media server (Plex, Jellyfin or Emby), when it is there',
+      no: 'Lenke til tittelen på medieserveren (Plex, Jellyfin eller Emby), når den er der',
+      sv: 'Länk till titeln på medieservern (Plex, Jellyfin eller Emby), när den finns där',
+      da: 'Link til titlen på medieserveren (Plex, Jellyfin eller Emby), når den er der',
+      fi: 'Linkki nimikkeeseen mediapalvelimella (Plex, Jellyfin tai Emby), kun se on siellä',
+      de: 'Link zum Titel auf dem Medienserver (Plex, Jellyfin oder Emby), sobald er dort ist',
+      fr: 'Lien vers le titre sur le serveur multimédia (Plex, Jellyfin ou Emby), quand il y est',
+      es: 'Enlace al título en el servidor multimedia (Plex, Jellyfin o Emby), cuando ya está',
+      it: 'Link al titolo sul media server (Plex, Jellyfin o Emby), quando è presente',
+      pt: 'Link para o título no servidor de mídia (Plex, Jellyfin ou Emby), quando ele já está lá',
+      nl: 'Link naar de titel op de mediaserver (Plex, Jellyfin of Emby), zodra hij daar staat',
+      pl: 'Link do tytułu na serwerze multimediów (Plex, Jellyfin lub Emby), gdy już tam jest',
+    },
+  },
+  {
     name: 'poster_url',
     no: 'plakat_url',
     description: {
@@ -588,6 +606,7 @@ export function conditionalKeywords(lang: LanguageCode): { ifKey: string; ifNotK
 export const EMAIL_EVENT_IDS: EmailEvent[] = [
   'request_created',
   'request_approved',
+  'request_declined_4k',
   'request_declined',
   'request_available',
   'regret_created',
@@ -597,7 +616,7 @@ export const EMAIL_EVENT_IDS: EmailEvent[] = [
 
 /** The events from before regrets; only these have Norwegian templates from before <cover>. */
 type BaseEvent = 'request_created' | 'request_approved' | 'request_declined' | 'request_available';
-type RegretEvent = Exclude<EmailEvent, BaseEvent>;
+type RegretEvent = 'regret_created' | 'regret_approved' | 'regret_declined';
 
 const EVENT_TEXTS: Record<EmailEvent, { label: Texts; recipient: Texts }> = {
   request_created: {
@@ -644,6 +663,36 @@ const EVENT_TEXTS: Record<EmailEvent, { label: Texts; recipient: Texts }> = {
       pt: 'Pedido aprovado',
       nl: 'Wens goedgekeurd',
       pl: 'Prośba zatwierdzona',
+    },
+    recipient: {
+      en: 'Sent to the person who made the wish',
+      no: 'Sendes til den som ønsket',
+      sv: 'Skickas till den som önskade',
+      da: 'Sendes til den, der ønskede',
+      fi: 'Lähetetään toiveen tekijälle',
+      de: 'Geht an die Person, die sich das gewünscht hat',
+      fr: 'Envoyé à la personne qui a fait le souhait',
+      es: 'Se envía a quien hizo la solicitud',
+      it: 'Inviata a chi ha fatto la richiesta',
+      pt: 'Enviado a quem fez o pedido',
+      nl: 'Gaat naar wie de wens deed',
+      pl: 'Wysyłany do osoby proszącej',
+    },
+  },
+  request_declined_4k: {
+    label: {
+      en: 'Standard instead of 4K',
+      no: 'Standard i stedet for 4K',
+      sv: 'Standard i stället för 4K',
+      da: 'Standard i stedet for 4K',
+      fi: 'Vakio 4K:n sijaan',
+      de: 'Standard statt 4K',
+      fr: 'Standard au lieu de 4K',
+      es: 'Estándar en lugar de 4K',
+      it: 'Standard invece di 4K',
+      pt: 'Padrão em vez de 4K',
+      nl: 'Standaard in plaats van 4K',
+      pl: 'Standardowa zamiast 4K',
     },
     recipient: {
       en: 'Sent to the person who made the wish',
@@ -1741,6 +1790,226 @@ const LEGACY_NO_TEMPLATES: Record<BaseEvent, Omit<EmailTemplate, 'enabled'>> = {
   },
 };
 
+/** A 4K wish declined in 4K and approved in standard quality instead (added after <cover>, so no older versions). */
+const DECLINED_4K_TEMPLATES: Record<TextLanguage, Record<'request_declined_4k', Omit<EmailTemplate, 'enabled'>>> = {
+  no: {
+    request_declined_4k: {
+      subject: 'Ønsket ditt er godkjent i standard kvalitet: <tittel>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hei <brukernavn>!',
+        '',
+        'Ønsket ditt om <type> «<tittel>» (<år>) i 4K ble avslått, men det er godkjent i standard kvalitet og lastes ned til <servernavn>.',
+        '<hvis:sesonger>Sesonger: <sesonger>',
+        '</hvis><hvis:årsak>Hvorfor ikke 4K: <årsak>',
+        '</hvis>',
+        'Du får en ny e-post når den er klar til å se.',
+        '',
+        'Hilsen <appnavn>',
+      ),
+    },
+  },
+  en: {
+    request_declined_4k: {
+      subject: 'Your wish is approved in Standard quality: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hi <username>!',
+        '',
+        'Your wish for the <type> “<title>” (<year>) in 4K was declined, but it has been approved in Standard quality and is being downloaded to <server_name>.',
+        '<if:seasons>Seasons: <seasons>',
+        '</if><if:reason>Why not 4K: <reason>',
+        '</if>',
+        'You will get another e-mail when it is ready to watch.',
+        '',
+        'Regards, <app_name>',
+      ),
+    },
+  },
+  sv: {
+    request_declined_4k: {
+      subject: 'Ditt önskemål är godkänt i standardkvalitet: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hej <username>!',
+        '',
+        'Ditt önskemål om <type> ”<title>” (<year>) i 4K avslogs, men det är godkänt i standardkvalitet och laddas ner till <server_name>.',
+        '<if:seasons>Säsonger: <seasons>',
+        '</if><if:reason>Varför inte 4K: <reason>',
+        '</if>',
+        'Du får ett nytt mejl när det är klart att titta på.',
+        '',
+        'Hälsningar <app_name>',
+      ),
+    },
+  },
+  da: {
+    request_declined_4k: {
+      subject: 'Dit ønske er godkendt i standardkvalitet: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hej <username>!',
+        '',
+        'Dit ønske om <type> »<title>« (<year>) i 4K blev afvist, men det er godkendt i standardkvalitet og downloades til <server_name>.',
+        '<if:seasons>Sæsoner: <seasons>',
+        '</if><if:reason>Hvorfor ikke 4K: <reason>',
+        '</if>',
+        'Du får en ny e-mail, når den er klar til at se.',
+        '',
+        'Hilsen <app_name>',
+      ),
+    },
+  },
+  fi: {
+    request_declined_4k: {
+      subject: 'Toiveesi on hyväksytty vakiolaatuisena: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hei <username>!',
+        '',
+        'Toivettasi ”<title>” (<year>) ei hyväksytty 4K-laatuisena, mutta se on hyväksytty vakiolaatuisena, ja se ladataan palvelimelle <server_name>.',
+        '<if:seasons>Kaudet: <seasons>',
+        '</if><if:reason>Miksi ei 4K: <reason>',
+        '</if>',
+        'Saat uuden sähköpostin, kun se on valmis katsottavaksi.',
+        '',
+        'Terveisin <app_name>',
+      ),
+    },
+  },
+  de: {
+    request_declined_4k: {
+      subject: 'Dein Wunsch wurde in Standardqualität genehmigt: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hallo <username>!',
+        '',
+        'Dein Wunsch „<title>“ (<type>, <year>) in 4K wurde abgelehnt, aber in Standardqualität genehmigt und wird auf <server_name> heruntergeladen.',
+        '<if:seasons>Staffeln: <seasons>',
+        '</if><if:reason>Warum nicht 4K: <reason>',
+        '</if>',
+        'Du bekommst eine weitere E-Mail, sobald alles bereit ist.',
+        '',
+        'Viele Grüße, <app_name>',
+      ),
+    },
+  },
+  fr: {
+    request_declined_4k: {
+      subject: 'Votre souhait a été approuvé en qualité standard : <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Bonjour <username>,',
+        '',
+        'Votre souhait « <title> » (<type>, <year>) en 4K a été refusé, mais il a été approuvé en qualité standard et est en cours de téléchargement sur <server_name>.',
+        '<if:seasons>Saisons : <seasons>',
+        '</if><if:reason>Pourquoi pas en 4K : <reason>',
+        '</if>',
+        'Vous recevrez un autre e-mail quand il sera prêt à regarder.',
+        '',
+        'Cordialement, <app_name>',
+      ),
+    },
+  },
+  es: {
+    request_declined_4k: {
+      subject: 'Tu solicitud ha sido aprobada en calidad estándar: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        '¡Hola, <username>!',
+        '',
+        'Tu solicitud de «<title>» (<type>, <year>) en 4K fue rechazada, pero ha sido aprobada en calidad estándar y se está descargando en <server_name>.',
+        '<if:seasons>Temporadas: <seasons>',
+        '</if><if:reason>Por qué no en 4K: <reason>',
+        '</if>',
+        'Recibirás otro correo cuando esté lista para ver.',
+        '',
+        'Saludos, <app_name>',
+      ),
+    },
+  },
+  it: {
+    request_declined_4k: {
+      subject: 'La tua richiesta è stata approvata in qualità standard: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Ciao <username>!',
+        '',
+        'La tua richiesta per «<title>» (<type>, <year>) in 4K è stata rifiutata, ma è stata approvata in qualità standard e viene scaricata su <server_name>.',
+        '<if:seasons>Stagioni: <seasons>',
+        '</if><if:reason>Perché non in 4K: <reason>',
+        '</if>',
+        'Riceverai un’altra e-mail quando sarà pronto da guardare.',
+        '',
+        'Saluti, <app_name>',
+      ),
+    },
+  },
+  pt: {
+    request_declined_4k: {
+      subject: 'Seu pedido foi aprovado em qualidade padrão: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Olá, <username>!',
+        '',
+        'Seu pedido de “<title>” (<type>, <year>) em 4K foi recusado, mas foi aprovado em qualidade padrão e está sendo baixado para <server_name>.',
+        '<if:seasons>Temporadas: <seasons>',
+        '</if><if:reason>Por que não em 4K: <reason>',
+        '</if>',
+        'Você vai receber outro e-mail quando estiver pronto para assistir.',
+        '',
+        'Abraços, <app_name>',
+      ),
+    },
+  },
+  nl: {
+    request_declined_4k: {
+      subject: 'Je wens is goedgekeurd in standaardkwaliteit: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Hallo <username>!',
+        '',
+        'Je wens ‘<title>’ (<type>, <year>) in 4K is afgewezen, maar is goedgekeurd in standaardkwaliteit en wordt gedownload naar <server_name>.',
+        '<if:seasons>Seizoenen: <seasons>',
+        '</if><if:reason>Waarom geen 4K: <reason>',
+        '</if>',
+        'Je krijgt nog een e-mail zodra hij klaar is om te kijken.',
+        '',
+        'Groeten, <app_name>',
+      ),
+    },
+  },
+  pl: {
+    request_declined_4k: {
+      subject: 'Twoja prośba została zatwierdzona w jakości standardowej: <title>',
+      body: lines(
+        '<logo>',
+        '<cover>',
+        'Cześć <username>!',
+        '',
+        'Twoja prośba o „<title>” (<type>, <year>) w 4K została odrzucona, ale zatwierdzono ją w jakości standardowej i trwa pobieranie na <server_name>.',
+        '<if:seasons>Sezony: <seasons>',
+        '</if><if:reason>Dlaczego nie 4K: <reason>',
+        '</if>',
+        'Dostaniesz kolejny e-mail, gdy będzie gotowe do obejrzenia.',
+        '',
+        'Pozdrawiamy, <app_name>',
+      ),
+    },
+  },
+};
+
 /** Puts <cover> on the line after <logo>, or first when there is no logo. Leaves templates that have it alone. */
 export function withCover(body: string): string {
   if (/<cover>/i.test(body)) return body;
@@ -1761,12 +2030,14 @@ const NO_TEMPLATES: Record<EmailEvent, Omit<EmailTemplate, 'enabled'>> = {
     ])
   ) as Record<BaseEvent, Omit<EmailTemplate, 'enabled'>>),
   ...REGRET_TEMPLATES.no,
+  ...DECLINED_4K_TEMPLATES.no,
 };
 
 const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'enabled'>>> = {
   no: NO_TEMPLATES,
   en: {
     ...REGRET_TEMPLATES.en,
+    ...DECLINED_4K_TEMPLATES.en,
     request_created: {
       subject: 'New wish: <title> (<type>)',
       body: lines(
@@ -1830,6 +2101,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   sv: {
     ...REGRET_TEMPLATES.sv,
+    ...DECLINED_4K_TEMPLATES.sv,
     request_created: {
       subject: 'Nytt önskemål: <title> (<type>)',
       body: lines(
@@ -1893,6 +2165,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   da: {
     ...REGRET_TEMPLATES.da,
+    ...DECLINED_4K_TEMPLATES.da,
     request_created: {
       subject: 'Nyt ønske: <title> (<type>)',
       body: lines(
@@ -1956,6 +2229,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   fi: {
     ...REGRET_TEMPLATES.fi,
+    ...DECLINED_4K_TEMPLATES.fi,
     request_created: {
       subject: 'Uusi toive: <title> (<type>)',
       body: lines(
@@ -2019,6 +2293,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   de: {
     ...REGRET_TEMPLATES.de,
+    ...DECLINED_4K_TEMPLATES.de,
     request_created: {
       subject: 'Neuer Wunsch: <title> (<type>)',
       body: lines(
@@ -2082,6 +2357,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   fr: {
     ...REGRET_TEMPLATES.fr,
+    ...DECLINED_4K_TEMPLATES.fr,
     request_created: {
       subject: 'Nouveau souhait : <title> (<type>)',
       body: lines(
@@ -2145,6 +2421,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   es: {
     ...REGRET_TEMPLATES.es,
+    ...DECLINED_4K_TEMPLATES.es,
     request_created: {
       subject: 'Nueva solicitud: <title> (<type>)',
       body: lines(
@@ -2208,6 +2485,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   it: {
     ...REGRET_TEMPLATES.it,
+    ...DECLINED_4K_TEMPLATES.it,
     request_created: {
       subject: 'Nuova richiesta: <title> (<type>)',
       body: lines(
@@ -2271,6 +2549,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   pt: {
     ...REGRET_TEMPLATES.pt,
+    ...DECLINED_4K_TEMPLATES.pt,
     request_created: {
       subject: 'Novo pedido: <title> (<type>)',
       body: lines(
@@ -2334,6 +2613,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   nl: {
     ...REGRET_TEMPLATES.nl,
+    ...DECLINED_4K_TEMPLATES.nl,
     request_created: {
       subject: 'Nieuwe wens: <title> (<type>)',
       body: lines(
@@ -2397,6 +2677,7 @@ const TEMPLATES: Record<TextLanguage, Record<EmailEvent, Omit<EmailTemplate, 'en
   },
   pl: {
     ...REGRET_TEMPLATES.pl,
+    ...DECLINED_4K_TEMPLATES.pl,
     request_created: {
       subject: 'Nowa prośba: <title> (<type>)',
       body: lines(
@@ -2496,6 +2777,42 @@ for (const lang of Object.keys(TEMPLATES) as TextLanguage[]) {
   TEMPLATES[lang].request_declined = { ...t, body: withReason(t.body, lang) };
 }
 
+const MEDIA_LINK_LINE: Texts = {
+  en: 'Watch it here',
+  no: 'Se den her',
+  sv: 'Titta här',
+  da: 'Se den her',
+  fi: 'Katso tästä',
+  de: 'Hier ansehen',
+  fr: 'Regarder ici ',
+  es: 'Míralo aquí',
+  it: 'Guardalo qui',
+  pt: 'Assista aqui',
+  nl: 'Hier bekijken',
+  pl: 'Obejrzyj tutaj',
+};
+
+/** Puts the link to the title on the media server (when there is one) after the episode lines of "Wish available". */
+function withMediaLink(body: string, lang: TextLanguage): string {
+  if (/<(media_link|medielenke)>/i.test(body)) return body;
+  const block =
+    lang === 'no' ? `<hvis:medielenke>${MEDIA_LINK_LINE.no}: <medielenke>\n</hvis>` : `<if:media_link>${MEDIA_LINK_LINE[lang]}: <media_link>\n</if>`;
+  const lines = body.split('\n');
+  // The closing tag of the last episode block; the link's block follows it on the same line, as those blocks do.
+  const close = lines.map((l) => l.trim()).lastIndexOf(lang === 'no' ? '</hvis>' : '</if>');
+  if (close < 0) return `${body}\n${block}`;
+  const [open, end] = block.split('\n');
+  lines.splice(close, 1, `${lines[close]}${open}`, end);
+  return lines.join('\n');
+}
+
+/** The "Wish available" templates as they were before the link, so they still count as defaults. */
+const AVAILABLE_WITHOUT_LINK = Object.values(TEMPLATES).map((t) => ({ ...t.request_available }));
+for (const lang of Object.keys(TEMPLATES) as TextLanguage[]) {
+  const t = TEMPLATES[lang].request_available;
+  TEMPLATES[lang].request_available = { ...t, body: withMediaLink(t.body, lang) };
+}
+
 export function defaultEmailTemplates(lang: LanguageCode): Record<EmailEvent, EmailTemplate> {
   return Object.fromEntries(EMAIL_EVENT_IDS.map((ev) => [ev, { enabled: true, ...TEMPLATES[textLanguage(lang)][ev] }])) as Record<
     EmailEvent,
@@ -2511,6 +2828,7 @@ export function isDefaultTemplate(event: EmailEvent, template: Pick<EmailTemplat
     ...(event in LEGACY_NO_TEMPLATES ? [LEGACY_NO_TEMPLATES[event as BaseEvent]] : []),
     ...Object.values(TEMPLATES).map((t) => t[event]),
     ...(event === 'request_declined' ? DECLINED_WITHOUT_REASON : []),
+    ...(event === 'request_available' ? AVAILABLE_WITHOUT_LINK : []),
   ];
   return candidates.some((c) => normalize(c.subject) === normalize(template.subject) && normalize(c.body) === normalize(template.body));
 }
@@ -2610,6 +2928,7 @@ export function sampleMacroValues(lang: LanguageCode, hour12 = false): Record<st
     app_name: 'Guiderr',
     link: 'https://media.example.com',
     tmdb_link: 'https://www.themoviedb.org/tv/4313',
+    media_link: 'https://app.plex.tv/desktop/#!/server/example/details?key=%2Flibrary%2Fmetadata%2F4313',
     poster_url: 'https://image.tmdb.org/t/p/w342/example.jpg',
   };
 }
@@ -2623,6 +2942,13 @@ const MACRO_ALIASES = new Map<string, string>(
     [m.no.toLowerCase(), m.name],
   ])
 );
+
+/** Whether a template uses a macro, by its English or Norwegian name, also only in an <if:…> block. */
+export function usesMacro(template: string, name: string): boolean {
+  const macro = EMAIL_MACROS.find((m) => m.name === name);
+  const names = [name, macro?.no].filter(Boolean).join('|');
+  return new RegExp(`<(?:(?:hvis|if|hvisikke|ifnot):)?(?:${names})>`, 'iu').test(template);
+}
 
 export function renderTemplate(template: string, values: Record<string, string | undefined>): string {
   const lookup = (name: string) => {

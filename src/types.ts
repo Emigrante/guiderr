@@ -17,7 +17,7 @@ export type MediaServerType = 'plex' | 'jellyfin' | 'emby';
 /** Jellyfin and Emby: the same API, sign-in with username and password on the server. */
 export type JellyfinLikeType = Exclude<MediaServerType, 'plex'>;
 
-export type ServiceKey = MediaServerType | 'tmdb' | 'trakt' | ArrServiceKey;
+export type ServiceKey = MediaServerType | 'tmdb' | 'trakt' | 'omdb' | ArrServiceKey;
 
 export type QuotaPeriod = 'day' | 'week' | 'month' | 'year';
 
@@ -40,7 +40,12 @@ export interface UserAccount {
   id: string;
   /** The account on the media server: plex-<id>, jellyfin-<id> or emby-<id>. */
   serverUserId: string;
+  /** The name shown in Guiderr: the one on the media server, or one chosen by an administrator (customName). */
   username: string;
+  /** The name on the media server at the last sign-in. */
+  serverUsername?: string;
+  /** An administrator chose the name, so it no longer follows the media server. */
+  customName?: boolean;
   email: string;
   avatarInitials: string;
   role: UserRole;
@@ -54,7 +59,11 @@ export interface UserAccount {
   /** Computed by the server: wishes counted in the current quota period. */
   movieQuotaUsed: number;
   tvQuotaUsed: number;
+  /** Computed by the server: set up this installation, and is always an administrator. */
+  isOwner?: boolean;
   lastLoginAt: string;
+  /** Admins: the quality profile they last approved a new title with, in each Sonarr/Radarr. */
+  lastProfiles?: Partial<Record<ArrServiceKey, number>>;
   /** Admins: the newest version whose "What's new" window they have closed. */
   changelogSeen?: string | null;
   /** Set when the user was imported (or linked) from Seerr. */
@@ -85,6 +94,8 @@ export interface MediaRequest {
   statusMessage?: string;
   /** Why the admin declined the wish (optional, shown to the user). */
   declineReason?: string;
+  /** A 4K wish the admin declined in 4K and approved in standard quality instead (is4k is then false). */
+  declined4k?: { reason?: string; at: string };
   /** The user regrets a wish they got and asks the admin to delete it. */
   regret?: WishRegret;
   createdAt: string;
@@ -127,6 +138,7 @@ export interface AppNotification {
     | 'request_submitted'
     | 'request_approved'
     | 'request_declined'
+    | 'request_declined_4k'
     | 'media_available'
     | 'regret_submitted'
     | 'regret_approved'
@@ -181,6 +193,8 @@ export type EmailEvent =
   | 'request_created'
   | 'request_approved'
   | 'request_declined'
+  /** Declined in 4K, approved in standard quality. */
+  | 'request_declined_4k'
   | 'request_available'
   | 'regret_created'
   | 'regret_approved'
@@ -234,6 +248,7 @@ export interface IntegrationsPublicView {
   emby: ServiceEndpointView;
   tmdb: ServiceEndpointView;
   trakt: ServiceEndpointView;
+  omdb: ServiceEndpointView;
   sonarr: ServiceEndpointView;
   sonarr4k: ServiceEndpointView;
   radarr: ServiceEndpointView;
@@ -258,6 +273,8 @@ export interface ArrOptions {
   tags: Array<{ id: number; label: string }>;
   /** What the admin panel has chosen as default (empty = the first one). */
   defaults?: { qualityProfileId?: number; rootFolder?: string };
+  /** The quality profile this admin chose the last time they approved a new title here, if it still exists. */
+  lastProfileId?: number;
   /** Set when the title is already in this Sonarr/Radarr: its current quality profile and folder, and the 4K profile a 4K wish upgrades it to. */
   existing?: { qualityProfileId?: number; path?: string; upgradeProfileId?: number };
   /** The profiles that aim for 4K, when the same Sonarr/Radarr is used for HD and 4K (only for the 4K entry). */
@@ -267,7 +284,7 @@ export interface ArrOptions {
 export interface OperationalLog {
   id: string;
   level: 'info' | 'warn' | 'error';
-  source: MediaServerType | 'tmdb' | 'trakt' | 'sonarr' | 'radarr' | 'ntfy' | 'email' | 'auth' | 'system';
+  source: MediaServerType | 'tmdb' | 'trakt' | 'omdb' | 'sonarr' | 'radarr' | 'ntfy' | 'email' | 'auth' | 'system';
   message: string;
   createdAt: string;
 }
@@ -457,6 +474,8 @@ export interface TitleDetails {
   genres: string[];
   runtimeMinutes?: number;
   rating?: number;
+  /** From OMDb, when it is set up. */
+  imdbRating?: number;
   status?: string;
   seasons?: Array<{ seasonNumber: number; episodeCount: number; name?: string; airDate?: string }>;
   /** Movies: downloaded. Series: in Sonarr. */

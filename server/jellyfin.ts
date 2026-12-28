@@ -4,6 +4,7 @@ import { MEDIA_SERVER_NAMES, serverUserIdFor } from '../src/utils/mediaServer.ts
 import { decryptSecret } from './crypto.ts';
 import { cleanBaseUrl, fetchWithTimeout } from './http.ts';
 import { trSystem, type MessageKey } from './i18n.ts';
+import type { LibraryTitle } from './mediaLinks.ts';
 import type { StoredDatabase } from './store.ts';
 import { APP_INFO } from './version.ts';
 
@@ -97,7 +98,7 @@ async function call(
   type: JellyfinLikeType,
   url: string,
   path: string,
-  init: { method?: string; device: string; token?: string; body?: unknown }
+  init: { method?: string; device: string; token?: string; body?: unknown; timeoutMs?: number }
 ): Promise<Response> {
   const base = apiBase(type, url);
   if (!/^https?:\/\/[^/]/i.test(base)) throw fail(type, 'unreachable', 'mediaServerUnreachable', { url });
@@ -109,7 +110,7 @@ async function call(
         ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-    });
+    }, init.timeoutMs);
   } catch {
     throw fail(type, 'unreachable', 'mediaServerUnreachable', { url });
   }
@@ -220,6 +221,30 @@ export async function testJellyfinLike(db: StoredDatabase, type: JellyfinLikeTyp
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : trSystem('connectionError') };
   }
+}
+
+/** Every movie and series in the server's library, with the ids other services know them by. */
+export async function jellyfinLikeTitles(
+  db: StoredDatabase,
+  type: JellyfinLikeType,
+  timeoutMs: number
+): Promise<{ serverId: string; version: string; titles: LibraryTitle[] }> {
+  const { url, token } = connection(db, type);
+  const query =
+    'Recursive=true&IncludeItemTypes=Movie,Series&Fields=ProviderIds&EnableImages=false&EnableUserData=false' +
+    '&EnableTotalRecordCount=false&CollapseBoxSetItems=false';
+  const [info, res] = await Promise.all([
+    publicServerInfo(type, url),
+    call(type, url, `/Items?${query}`, { device: deviceId(db, type, 'server'), token, timeoutMs }),
+  ]);
+  if (!res.ok) throw new Error(`HTTP ${res.status} (/Items)`);
+  const { Items } = (await res.json()) as { Items?: Array<{ Id: string; Type: string; ProviderIds?: Record<string, string> }> };
+  const titles = (Items || []).map((item): LibraryTitle => {
+    // The names are written differently from one version and plugin to another: Tmdb, TMDB …
+    const ids = Object.fromEntries(Object.entries(item.ProviderIds || {}).map(([name, id]) => [name.toLowerCase(), id]));
+    return { type: item.Type === 'Movie' ? 'movie' : 'series', id: item.Id, tmdbId: ids.tmdb, tvdbId: ids.tvdb };
+  });
+  return { serverId: info.id, version: info.version, titles };
 }
 
 /** Asks the server to scan its libraries, so a title whose files were deleted disappears. */

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, ExternalLink, Film, Loader2, Send, Star, Tv, X } from 'lucide-react';
+import { CheckCircle2, Clock, Film, Loader2, Send, Star, Tv, X } from 'lucide-react';
 import type { BootstrapPayload, LanguageCode, MediaRequest, MediaType, TitleDetails, UserAccount } from '../types';
 import { formatServerText, type TranslationDict } from '../i18n/translations';
 import { POSTER_PLACEHOLDER } from '../utils/mediaArtwork';
 import { hasPermission, quotaDisplay, remainingQuota } from '../utils/quota';
+import { ImdbLink } from './ImdbLink';
+import { MediaLink, useMediaLinks } from './MediaLink';
 
 type Quality = 'hd' | '4k';
 
@@ -54,6 +56,12 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const onMediaServer =
+    details && (details.onServer.hd || details.onServer['4k'] || details.existingRequest?.status === 'available')
+      ? [{ type, tmdbId, tvdbId: details.tvdbId }]
+      : [];
+  const mediaUrl = useMediaLinks(onMediaServer, requestHeaders)({ type, tmdbId });
 
   const serverFor = (q: Quality) =>
     type === 'movie' ? (q === 'hd' ? capabilities.radarr : capabilities.radarr4k) : q === 'hd' ? capabilities.sonarr : capabilities.sonarr4k;
@@ -209,7 +217,7 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                   {details.rating ? (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                      <span title="TMDB" className="inline-flex items-center gap-1 font-mono tabular-nums">
                         <Star className="h-3 w-3 text-amber-300" />
                         {details.rating.toFixed(1)}
                       </span>
@@ -218,31 +226,31 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                   {details.imdbId && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <a
-                        href={`https://www.imdb.com/title/${encodeURIComponent(details.imdbId)}/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 underline-offset-2 hover:text-white hover:underline"
-                      >
-                        IMDb
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
+                      <ImdbLink imdbId={details.imdbId} rating={details.imdbRating} />
                     </>
                   )}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {details.onServer.hd && (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white">
+                    <MediaLink
+                      href={mediaUrl}
+                      label={t.openInMedia}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {formatServerText(t.alreadyOnServer, serverName)}
-                    </span>
+                    </MediaLink>
                   )}
                   {details.onServer['4k'] && (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white">
+                    <MediaLink
+                      href={details.onServer.hd ? undefined : mediaUrl}
+                      label={t.openInMedia}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       4K
-                    </span>
+                    </MediaLink>
                   )}
                   {(comingHd || coming4k) && (
                     <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white">
@@ -400,19 +408,24 @@ export const TitleDetailModal: React.FC<TitleDetailModalProps> = ({
                     </span>
                   </button>
                 ) : details.existingRequest ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold"
-                    style={{ color: 'var(--brand-primary)' }}
+                  <MediaLink
+                    href={details.existingRequest.status === 'available' ? mediaUrl : undefined}
+                    label={t.openInMedia}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold text-[var(--brand-primary)]"
                   >
                     <Clock className="h-3.5 w-3.5" />
                     {t.requestAlreadySent} · {statusText(details.existingRequest, t)}
                     {details.existingRequest.is4k ? ' · 4K' : ''}
-                  </span>
+                  </MediaLink>
                 ) : fullyOnServer && anyOnServer ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                  <MediaLink
+                    href={mediaUrl}
+                    label={t.openInMedia}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400"
+                  >
                     <CheckCircle2 className="h-4 w-4" />
                     {formatServerText(t.alreadyOnServer, serverName)}
-                  </span>
+                  </MediaLink>
                 ) : fullyOnServer ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
                     <Clock className="h-4 w-4" />

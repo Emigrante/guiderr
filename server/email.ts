@@ -13,10 +13,12 @@ import {
   renderTemplate,
   textToHtml,
   textWithoutImages,
+  usesMacro,
 } from '../src/utils/emailTemplate.ts';
 import { arrEpisodes, serviceFor } from './arr.ts';
 import { decryptSecret, encryptSecret, maskSecret } from './crypto.ts';
 import { systemLang, tr } from './i18n.ts';
+import { awaitMediaLink, mediaLinkFor } from './mediaLinks.ts';
 import { quotaText } from './quota.ts';
 import { appendLog, isEndpointReady, saveStore, type StoredDatabase, type StoredEmailSettings } from './store.ts';
 import { getDetails, isTmdbReady } from './tmdb.ts';
@@ -258,8 +260,17 @@ async function seriesEpisodeInfo(db: StoredDatabase, req: MediaRequest) {
   };
 }
 
-/** Values for the macros, keyed by English macro name (Norwegian names are mapped by renderTemplate). */
-export async function requestMacroValues(db: StoredDatabase, req: MediaRequest): Promise<Record<string, string>> {
+/**
+ * Values for the macros, keyed by English macro name (Norwegian names are mapped by renderTemplate). The link to the
+ * title on the media server is only looked up when the template's text uses it, and for a title that has just arrived
+ * it may wait a few minutes for the media server to find the file (see awaitMediaLink).
+ */
+export async function requestMacroValues(
+  db: StoredDatabase,
+  req: MediaRequest,
+  template = '',
+  waitForMediaLink = false
+): Promise<Record<string, string>> {
   const lang = systemLang(db);
   const words = emailWords(lang);
   const hour12 = db.settings.timeFormat === '12h';
@@ -272,8 +283,12 @@ export async function requestMacroValues(db: StoredDatabase, req: MediaRequest):
     type: req.mediaType === 'movie' ? words.movie : words.series,
     year: String(req.year || ''),
     seasons: req.mediaType === 'series' ? (req.requestedSeasons || []).join(', ') : '',
-    // A regret's reason when the user regrets the wish, else the reason the admin declined it.
-    reason: req.regret ? req.regret.reason || '' : req.status === 'declined' ? req.declineReason || '' : '',
+    // A regret's reason when the user regrets the wish, else the reason the admin declined it (or declined it in 4K).
+    reason: req.regret
+      ? req.regret.reason || ''
+      : req.status === 'declined'
+        ? req.declineReason || ''
+        : req.declined4k?.reason || '',
     answer: req.regret?.answer || '',
     quality: req.is4k ? '4K' : words.standard,
     status: words.status[req.status],
@@ -311,6 +326,11 @@ export async function requestMacroValues(db: StoredDatabase, req: MediaRequest):
   }
   // <cover> is the poster; empty (and left out) when the title has no poster on the web.
   values.cover = /^https?:\/\//i.test(values.poster_url) ? COVER_TOKEN : '';
+  values.media_link = '';
+  if (usesMacro(template, 'media_link')) {
+    const title = { type: req.mediaType, tmdbId: req.tmdbId, tvdbId: req.tvdbId };
+    values.media_link = await (waitForMediaLink ? awaitMediaLink(db, title) : mediaLinkFor(db, title)).catch(() => '');
+  }
   return values;
 }
 
@@ -342,7 +362,7 @@ export async function sendRequestEmail(db: StoredDatabase, event: EmailEvent, re
   }
 
   try {
-    const values = await requestMacroValues(db, req);
+    const values = await requestMacroValues(db, req, `${template.subject}\n${template.body}`, event === 'request_available');
     const subject = renderTemplate(template.subject, values).replace(/\s+/g, ' ');
     await sendEmail(db, settings, to, subject, renderTemplate(template.body, values), { cover: values.poster_url });
     appendLog(db, 'info', 'email', tr(lang, 'logEmailSent', { label, to: to.join(', '), title }));

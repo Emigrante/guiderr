@@ -27,6 +27,9 @@ The Docker image is built automatically and published to the GitHub Container Re
 - [Environment variables](#environment-variables)
 - [Storage and data](#storage-and-data)
 - [First-time setup](#first-time-setup)
+  - [Links to the media server](#links-to-the-media-server)
+  - [Administrators](#administrators)
+  - [User names](#user-names)
 - [Moving from Seerr](#moving-from-seerr)
   - [Repair seasons in Sonarr](#repair-seasons-in-sonarr)
 - [Regretted wishes](#regretted-wishes)
@@ -50,6 +53,7 @@ The Docker image is built automatically and published to the GitHub Container Re
   - **Series premiere** and **Season premiere** (with their own filters)
   - **Season finale**, **Series finale** and **Mid-season finale** when known
   - **4K** when the title is on a 4K server, or has a 4K quality profile on a server used for both HD and 4K
+- **Open in Plex, Jellyfin or Emby:** *Available* is a link to the title's own page on the media server, in the guide, under **My wishes** and **User wishes**, and in the window of a title or wish. See [Links to the media server](#links-to-the-media-server).
 - **Upcoming movies:** Movies in Radarr that will be downloaded once they come out digitally but have no digital release date yet. The cinema date is shown when known. The page also lists movies with a digital date beyond the guide period, and movies that are out digitally but not downloaded yet.
 - **Add a wish:** Movies and series that are *not* on the server, filtered by **All**, **Movies** or **Series**, with filters that can be combined:
   - **Top list:** *Trending* (this week), *Most popular*, *Top rated*, *In cinemas now* and *Box office hits* (highest box office takings the last twelve months) for movies, and *On TV now* (new episodes the coming week) for series.
@@ -58,7 +62,7 @@ The Docker image is built automatically and published to the GitHub Container Re
   - **Theme:** **Nordic** (titles made in the languages of the region: Norwegian, Swedish and Danish for Norwegian, Swedish and Danish users; Finnish and Swedish, shown as *Suomi ja Ruotsi*, for Finnish users; all four in the other languages) and seasonal themes (Christmas, Easter, Halloween, Valentine's Day, summer).
   - **Most watched** and **Most downloaded** *(with Trakt)*: what Trakt users watched, and added to their collections, the most this week. Shown when the administrator has added a Trakt Client ID. They can be combined with genre and Nordic.
 
-  Tap a genre, service or theme again to turn it off. You can also search for specific titles, or paste a link from IMDb (`https://www.imdb.com/title/tt0903747/`) or just the id (`tt0903747`) to find exactly that title. A link to an episode finds its series. As everywhere under **Add a wish**, titles that are already on the server are not shown. With Trakt set up, searches with few hits on TMDB are filled in with Trakt's. A title's page has a link to it on IMDb.
+  Tap a genre, service or theme again to turn it off. You can also search for specific titles, or paste a link from IMDb (`https://www.imdb.com/title/tt0903747/`) or just the id (`tt0903747`) to find exactly that title. A link to an episode finds its series. As everywhere under **Add a wish**, titles that are already on the server are not shown. With Trakt set up, searches with few hits on TMDB are filled in with Trakt's. A title's page has a link to it on IMDb, with the IMDb rating when OMDb is set up.
 - **Wishes with season choice and 4K:** Users pick seasons and, if allowed, 4K. Seasons already on the server or already wished for are shown but cannot be picked again.
 - **Regret a wish:** A wish you got (approved, downloading or available) can be regretted under **My wishes**, with an optional reason. The administrator decides whether it is deleted from the server, and you get the answer by e-mail and in the app. See [Regretted wishes](#regretted-wishes).
 - **13 languages:** English (UK and US), Danish, German, Spanish, French, Italian, Dutch, Norwegian, Polish, Portuguese (Brazil), Finnish and Swedish. Each user can pick their own language; the administrator sets the system language. English (UK) and English (US) have the same texts but British or American dates, cinema release dates and streaming services. Titles come from TMDB in this order:
@@ -72,6 +76,7 @@ The Docker image is built automatically and published to the GitHub Container Re
 - **What's new:** After an update, the administrator sees a short summary of the news the first time they sign in.
 - **New versions:** Guiderr checks for new versions and tells the administrator with a notification and a banner. Installs without Docker update themselves with one click under **Admin → Updates**; Docker installs are shown how to update the container. See [Updating](#updating).
 - **Quotas and permissions:** Movie and series quota per user, per day, week, month or year, or unlimited. Declined wishes do not count. Choose what each user may wish for (TV series, TV series 4K, movies, movies 4K) and what new users get by default.
+- **More administrators:** Tick **Guiderr administrator** on a user under **Admin → Plex Users** (**Jellyfin Users**, **Emby Users**). See [Administrators](#administrators).
 - **Separate 4K servers:** Sonarr 4K and Radarr 4K next to the regular ones, or one Sonarr/Radarr for both.
 - **E-mail notifications:** Through Gmail or your own SMTP server. The administrator is told about new wishes; the person who wished is told when it is approved, declined or available, including when the next episode airs. Templates are editable with macros, including `<logo>` and `<cover>` (the title's poster).
 - **Connection test before saving:** "Test connection" and "Load profiles" use what is typed in the form, before anything is saved.
@@ -101,6 +106,7 @@ The Docker image is built automatically and published to the GitHub Container Re
 - **Gmail** or another SMTP server for e-mail notifications.
 - **ntfy** (self-hosted or `https://ntfy.sh`) for push notifications to your phone.
 - A free **Trakt Client ID** for the *Most watched* and *Most downloaded* lists, and to fill in where TMDB falls short (searches with few hits, and series without the TVDB id Sonarr needs).
+- A free **OMDb API key** to show the IMDb rating when a title is opened.
 
 ---
 
@@ -504,18 +510,45 @@ Data from older versions is upgraded automatically at start-up.
    - **Jellyfin or Emby:** enter the server's address as Guiderr reaches it (e.g. `http://192.168.1.10:8096` or `http://jellyfin:8096`) and the username and password of an **administrator** on the server. Guiderr keeps that sign-in as its connection to the server. On Jellyfin you can use **Quick Connect** instead of the password, if it is turned on in the Jellyfin dashboard.
 3. **Check the media server.** Go to **Admin → Integrations**.
    - **Plex:** under *Plex Media Server* you see the servers on your account. Pick an address (`[Local LAN]`, `[Remote]` or `[Relay]`) and click **Use this one**, or enter the URL (e.g. `http://plex:32400`) and `X-Plex-Token` yourself.
-   - **Jellyfin or Emby:** the address and connection are already there; click **Test connection**. You can paste an API key (Jellyfin: *Dashboard → API Keys*; Emby: *Settings → API Keys*) to use instead of the administrator's sign-in.
+   - **Jellyfin or Emby:** the address and connection are already there; click **Test connection**. You can paste an API key (Jellyfin: *Dashboard → API Keys*; Emby: *Settings → API Keys*) to use instead of the administrator's sign-in. If users open the server on another address than Guiderr does, enter it under *Address for users*; see [Links to the media server](#links-to-the-media-server).
 4. **Add your TMDB key.** Create a free account at [themoviedb.org](https://www.themoviedb.org/signup) and get a key under *Settings → API*. Both the short *API Key* and the long *API Read Access Token* work. Paste it under **TMDB**, click **Test connection** and tick **Enabled**.
 5. **Connect Sonarr and Radarr.** Enter the URL and API key (*Settings → General → Security → API Key*), click **Test connection** and **Load profiles**, and choose a quality profile and root folder (or leave them on *Automatic*). If you have separate 4K servers, add them under **Sonarr 4K** and **Radarr 4K** the same way. Click **Save configuration**.
    If one Sonarr or Radarr handles both HD and 4K, enter it in both places with exactly the same URL, and choose a 4K quality profile under **Sonarr 4K** / **Radarr 4K**. Guiderr then goes by each title's quality profile: it is 4K when the profile upgrades until a 2160p quality (or only allows 2160p). Approving a 4K wish for a title that is there in HD changes its profile to the 4K one, so the new files replace the HD ones. A series has one profile, so that applies to the whole series.
    Guiderr knows whether it runs in Docker. If the address does not reach Sonarr/Radarr from there, such as `localhost` inside a container or a container name on another Docker network, it tries the Docker host (such as `172.18.0.1`), `host.docker.internal` and the usual container names (`sonarr`, `sonarr4k`, `sonarr-4k` on port 8989, `radarr`, `radarr4k`, `radarr-4k` on port 7878); outside Docker, a container name is tried on `127.0.0.1`. Each address is checked with the API key, so only the right instance answers. The test result says where it was found, e.g. *Connected to Sonarr 4.0 (found at http://172.18.0.1:8989 …)*. You can put that address in the field to skip the search. An IP address or domain is used as typed.
 6. **Choose language, clock, guide and defaults.** Under **Admin → Settings**, set the system language, 24- or 12-hour clock, how many days ahead the guide shows, and the default quota and permissions for new users. Quotas and permissions per user are changed under **Plex Users** (**Jellyfin Users**, **Emby Users**).
 7. *(Optional)* **Add Trakt.** Sign in at [trakt.tv](https://trakt.tv), go to *Settings → Your API Apps → New Application*, give it a name and the Redirect URI `urn:ietf:wg:oauth:2.0:oob`, and save. Paste the **Client ID** under **Trakt** in **Admin → Integrations**, click **Test connection**, tick **Enabled** and save. *Most watched* and *Most downloaded* then show up under **Add a wish**, and Trakt fills in when a search finds little on TMDB or a series has no TVDB id there.
-8. *(Optional)* **Set up e-mail.** See [E-mail notifications](#e-mail-notifications).
-9. **Make it yours** under **Logo & Palette**: name, logo, watermark, favicon and e-mail logo.
-10. **Invite users.** Everyone with an account on your media server can now open the same address and sign in with it. Users do not need the server address; only the first administrator gives it.
+8. *(Optional)* **Add OMDb.** Get a free API key at [omdbapi.com](https://www.omdbapi.com/apikey.aspx); it comes by e-mail. Paste it under **OMDb** in **Admin → Integrations**, click **Test connection**, tick **Enabled** and save. Opening a title then shows its IMDb rating next to the one from TMDB. A free key allows 1,000 lookups a day; each title is looked up at most once a day while Guiderr runs. When the limit is reached or OMDb does not answer, the rating is left out and everything else works as before. OMDb's content is licensed for non-commercial use ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).
+9. *(Optional)* **Set up e-mail.** See [E-mail notifications](#e-mail-notifications).
+10. **Make it yours** under **Logo & Palette**: name, logo, watermark, favicon and e-mail logo.
+11. **Invite users.** Everyone with an account on your media server can now open the same address and sign in with it. Users do not need the server address; only the first administrator gives it.
 
-**How a wish works:** The user opens **Add a wish**, picks a title, seasons and 4K if wanted, and clicks **Send wish**. The administrator gets an e-mail (if set up), sees it under **User wishes** (the number on the menu item shows how many are waiting) and clicks **Approve** or **Decline**. When declining, a small window lets you write a reason; it is optional. The user sees the reason on the wish (*Reason: …*), gets an in-app notification about the decline (with the reason, if any) and, if e-mail is set up, gets it in the *Wish declined* e-mail. When approving, a dialog lets you choose the folder (with free space per folder and a warning when space is low), quality profile and any Sonarr/Radarr tags. If the title is already there, the chosen tags are added to the ones it has. The title is then added to Sonarr/Radarr and a search is started. If Sonarr/Radarr rejects it, the error is shown and the wish can be tried again. When the file has been downloaded, the status becomes **Available**, through a webhook or the automatic check every 10 minutes, and the user is notified.
+**How a wish works:** The user opens **Add a wish**, picks a title, seasons and 4K if wanted, and clicks **Send wish**. The administrator gets an e-mail (if set up), sees it under **User wishes** (the number on the menu item shows how many are waiting) and clicks **Approve** or **Decline**. When declining, a small window lets you write a reason; it is optional. The user sees the reason on the wish (*Reason: …*), gets an in-app notification about the decline (with the reason, if any) and, if e-mail is set up, gets it in the *Wish declined* e-mail. When approving, a dialog lets you choose the folder (with free space per folder and a warning when space is low), quality profile and any Sonarr/Radarr tags. The quality profile starts on the one you chose the last time (*last used*), remembered per administrator and for each Sonarr and Radarr, until the default in the admin panel is changed. If the title is already there, the chosen tags are added to the ones it has. The title is then added to Sonarr/Radarr and a search is started. If Sonarr/Radarr rejects it, the error is shown and the wish can be tried again. A 4K wish can also be approved in standard quality instead, when the regular Sonarr/Radarr is set up: choose **Standard instead** at the top of the dialog, and write why not 4K if you like (optional). Folder, quality profile and tags then come from the regular Sonarr/Radarr, and the title is added there. The wish becomes a wish in standard quality, still counted once in the quota, and shows *4K declined, approved in Standard* with the reason. The user gets an in-app notification and the *Standard instead of 4K* e-mail. If the title has already been wished for in standard quality, Guiderr says so and you decline the 4K wish instead. When the file has been downloaded, the status becomes **Available**, through a webhook or the automatic check every 10 minutes, and the user is notified.
+
+### Links to the media server
+
+*Available* opens the title on the media server in a new tab. Guiderr finds the title in the server's library by its TMDB or TVDB id, so only titles that are really there get a link; the others just show the status. A title that has just arrived gets its link once the media server has scanned it, at most about ten minutes later.
+
+- **Plex:** the link goes to `app.plex.tv` and works wherever the user is signed in to Plex. Nothing needs to be set up.
+- **Jellyfin and Emby:** the link goes to the server's own web page. Guiderr uses the server URL from **Admin → Integrations**. If that one only works from where Guiderr runs (`localhost`, or in Docker a container name such as `http://jellyfin:8096`), fill in **Address for users** with the address your users open the server on, such as `https://jellyfin.example.com` or `http://192.168.1.10:8096`. Until then there are no links.
+
+If a title is in two libraries, such as one for HD and one for 4K, the link goes to the one the server lists first.
+
+The *Wish available* e-mail has the same link (the macro `<media_link>`, `<medielenke>` in Norwegian). The media server may not have scanned the new file yet when Sonarr or Radarr has it, so Guiderr looks again a few times, a minute apart, and sends the e-mail without the link line if the title has still not turned up after about three minutes. A template you have changed yourself keeps its text; add the macro to it if you want the link.
+
+### Administrators
+
+Whoever set up Guiderr is always an administrator. They can make any other user one: tick **Guiderr administrator** on the user under **Admin → Plex Users** (**Jellyfin Users**, **Emby Users**). It applies right away, and is kept when the user signs in again. If they have Guiderr open, the **Admin** menu item appears within a minute.
+
+- The user must have signed in to Guiderr once, or been imported from Seerr, to be in the list.
+- They do **not** need to be an administrator on the media server, and the role gives them no extra rights there.
+- A Guiderr administrator can do everything in Guiderr: decide on wishes, change integrations, settings and users, and install updates. They also get the notifications for administrators, by e-mail too when *Administrator recipients* is empty.
+- Their own quota and what they may wish for stay as they are; change them on the same card.
+
+### User names
+
+Users have the name of their account on the media server. If it is changed there, Guiderr shows the new name the next time the user signs in to Guiderr, also on wishes they made before.
+
+An administrator can show another name in Guiderr: fill in **Name in Guiderr** on the user under **Admin → Plex Users** (**Jellyfin Users**, **Emby Users**). This works for every user, also the one who set up Guiderr. The name is used in Guiderr and in e-mails, and no longer follows the media server; empty the field to go back. The user signs in as before, with their account on the media server.
 
 ---
 
@@ -571,12 +604,13 @@ Write an answer to the user if you like, and choose **Delete** or **Keep**. Keep
 
 ## E-mail notifications
 
-E-mail is set up under **Admin → E-mail**. Seven kinds of e-mail are sent, and each can be switched on or off:
+E-mail is set up under **Admin → E-mail**. Eight kinds of e-mail are sent, and each can be switched on or off:
 
 | Event | Recipient |
 | --- | --- |
 | New wish | The administrator: the addresses in *Administrator recipients*, or every administrator's e-mail address when the field is empty. |
 | Wish approved | The person who made the wish |
+| Standard instead of 4K | The person who made the wish: declined in 4K, approved in standard quality |
 | Wish declined | The person who made the wish |
 | Wish available | The person who made the wish |
 | Regret sent | The administrator, as for new wishes |
@@ -598,7 +632,7 @@ Use **Send test e-mail** to check the settings before saving.
 > **Note:** The test e-mail uses what is in the fields, even before you save. Wish notifications, however, are only sent when **Send e-mail** is ticked and you have pressed **Save e-mail settings**. The E-mail tab shows a warning while e-mail is switched off, and the **System Log** says why an e-mail was not sent.
 
 ### Templates and macros
-The subject and content of each e-mail can be edited. Macros are written as `<name>` and replaced with values for the wish, e.g. `<username>`, `<title>`, `<seasons>`, `<reason>` (why a wish was declined, or why the user regrets it; `<årsak>` in Norwegian), `<answer>` (the administrator's answer to a regret; `<svar>`), `<release_date>`, `<available_episodes>`, `<next_episode>` and `<next_episode_time>`. The full list is shown next to the template; clicking a macro inserts it at the cursor.
+The subject and content of each e-mail can be edited. Macros are written as `<name>` and replaced with values for the wish, e.g. `<username>`, `<title>`, `<seasons>`, `<reason>` (why a wish was declined, also in 4K, or why the user regrets it; `<årsak>` in Norwegian), `<answer>` (the administrator's answer to a regret; `<svar>`), `<release_date>`, `<available_episodes>`, `<next_episode>`, `<next_episode_time>` and `<media_link>` (the title on the media server; `<medielenke>`). The full list is shown next to the template; clicking a macro inserts it at the cursor.
 
 - `<logo>` inserts the e-mail logo. Without a separate e-mail logo, the main logo is used unless it is SVG.
 - `<cover>` inserts the title's poster. It is fetched from TMDB and attached to the e-mail, so it also shows in mail programs that block external images. The default templates include it.
@@ -782,6 +816,7 @@ docker compose up -d
 | The Plex sign-in does not open a window | The browser is blocking pop-ups. Allow pop-ups for the address and try again. |
 | Jellyfin or Emby: *could not reach the server* on the first sign-in | The address is used by Guiderr, not by your browser: from a container, `localhost` is the Guiderr container itself. Use the server's LAN IP (`http://192.168.1.10:8096`) or its container name on a shared Docker network (`http://jellyfin:8096`). |
 | Jellyfin or Emby: *must be an administrator* on the first sign-in | The first account becomes Guiderr's administrator and its sign-in is Guiderr's connection to the server, so it must be an administrator on the media server. Ordinary users can sign in afterwards. |
+| *Available* is not a link | The title was not found on the media server by its TMDB or TVDB id (check the match there), or has just arrived. If no title has a link on Jellyfin or Emby, fill in **Address for users**. See [Links to the media server](#links-to-the-media-server). |
 | Quick Connect is turned off | Turn it on in Jellyfin under *Dashboard → General → Quick Connect*, or sign in with the password. |
 | The portal shows demo titles and the user `henrik_admin` | The installation was started without `NODE_ENV=production`, or with `DEMO_SEED=true`. Stop it, empty `data/` and start again with the right setting. |
 | Stored API keys stop working after moving or restoring | `.instance-secret` is missing, or `SESSION_SECRET` was changed. Restore the file from a backup, or enter the keys again. |
@@ -854,7 +889,8 @@ Every push to `main` runs the GitHub Actions workflow **Docker image** (`.github
 ## Acknowledgements
 
 - Metadata, posters and localized titles come from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
-- Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Jellyfin, Emby, Sonarr or Radarr.
+- IMDb ratings (optional) come from [OMDb](https://www.omdbapi.com/), whose content is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+- Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Jellyfin, Emby, Sonarr, Radarr, IMDb or OMDb.
 
 ---
 

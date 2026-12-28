@@ -203,6 +203,7 @@ export default function App() {
   // While signed in and the tab is visible, fetch wishes and notifications every minute so the
   // menu badges (new wishes for the admin, the bell) stay current without a page reload.
   const signedIn = Boolean(currentUser);
+  const role = currentUser?.role;
   useEffect(() => {
     if (!signedIn) return;
     const timer = window.setInterval(async () => {
@@ -210,7 +211,12 @@ export default function App() {
       try {
         const res = await fetch('/api/requests', { headers: requestHeaders() });
         if (!res.ok) return;
-        const data = (await res.json()) as { requests: MediaRequest[]; notifications: AppNotification[] };
+        const data = (await res.json()) as { requests: MediaRequest[]; notifications: AppNotification[]; role?: UserAccount['role'] };
+        // Made an administrator, or no longer one: fetch everything that goes with it.
+        if (data.role && data.role !== role) {
+          await fetchBootstrap();
+          return;
+        }
         setRequests(data.requests);
         setNotifications(data.notifications);
       } catch {
@@ -218,7 +224,7 @@ export default function App() {
       }
     }, 60_000);
     return () => window.clearInterval(timer);
-  }, [signedIn, requestHeaders]);
+  }, [signedIn, role, requestHeaders, fetchBootstrap]);
 
   // Coming back to a tab that was left open: pick up new data, and a new app version if the server was updated.
   useEffect(() => {
@@ -288,7 +294,14 @@ export default function App() {
   const handleUpdateRequestStatus = async (
     requestId: string,
     status: 'approved' | 'available' | 'declined',
-    choice?: { rootFolder?: string; qualityProfileId?: number; tags?: number[]; seasons?: number[]; reason?: string }
+    choice?: {
+      rootFolder?: string;
+      qualityProfileId?: number;
+      tags?: number[];
+      seasons?: number[];
+      reason?: string;
+      standardInstead?: boolean;
+    }
   ) => {
     const res = await fetch(`/api/admin/requests/${requestId}/status`, {
       method: 'POST',
@@ -302,7 +315,13 @@ export default function App() {
       return;
     }
     showToast(
-      status === 'available' ? t.statusAvailable : status === 'declined' ? t.statusDeclined : t.statusApproved
+      status === 'available'
+        ? t.statusAvailable
+        : status === 'declined'
+          ? t.statusDeclined
+          : choice?.standardInstead
+            ? t.declined4kShown
+            : t.statusApproved
     );
   };
 
@@ -343,7 +362,11 @@ export default function App() {
       headers: jsonHeaders(),
       body: JSON.stringify(payload),
     });
-    if (res.ok) await fetchBootstrap();
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(data?.error || t.errorGeneric);
+    }
+    await fetchBootstrap();
   };
 
   const handleSaveSettings = async (patch: Partial<SystemSettings>) => {
@@ -473,6 +496,10 @@ export default function App() {
     });
   };
   const isAdmin = currentUser?.role === 'admin';
+  // No longer an administrator, taken away by themselves or by another one: leave the pages only they have.
+  useEffect(() => {
+    if (currentUser && !isAdmin) setActiveView((view) => (view === 'admin' || view === 'userRequests' ? 'guide' : view));
+  }, [currentUser, isAdmin]);
 
   // New Guiderr versions: the admin sees a banner until they update or hide it for that version.
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
@@ -622,6 +649,7 @@ export default function App() {
             onRegret={handleRegret}
             onMarkAllRead={handleMarkNotificationsRead}
             requestHeaders={requestHeaders}
+            standardServers={{ movie: capabilities.radarr, series: capabilities.sonarr }}
           />
         ) : (
           <AdminView
@@ -633,6 +661,7 @@ export default function App() {
             settings={settings}
             appInfo={appInfo}
             users={users}
+            currentUserId={currentUser?.id}
             logs={logs}
             t={t}
             language={language}

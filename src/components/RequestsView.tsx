@@ -5,6 +5,7 @@ import { fill, formatLocalizedDateTime, type TranslationDict } from '../i18n/tra
 import { resolvePosterSrc } from '../utils/mediaArtwork';
 import { quotaDisplay } from '../utils/quota';
 import { DeclineDialog } from './DeclineDialog';
+import { MediaLink, useMediaLinks } from './MediaLink';
 import { RegretDecisionDialog, RegretDialog } from './RegretDialogs';
 import { RequestDialog, type ApproveChoice } from './RequestDialog';
 import { SupportCard } from './SupportCard';
@@ -37,6 +38,8 @@ interface RequestsViewProps {
   onRegret: (requestId: string, action: RegretAction, text?: string) => Promise<void>;
   onMarkAllRead: () => Promise<void>;
   requestHeaders: () => Record<string, string>;
+  /** The regular Sonarr and Radarr are set up: a 4K wish can then be approved in standard quality instead. */
+  standardServers?: { movie: boolean; series: boolean };
 }
 
 export const RequestsView: React.FC<RequestsViewProps> = ({
@@ -50,6 +53,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   onRegret,
   onMarkAllRead,
   requestHeaders,
+  standardServers,
 }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
   // The wish shown in the dialog (title info, seasons and, for the admin, the approve form).
@@ -65,6 +69,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   // Users' wishes open on those waiting for the admin, when there are any.
   const [filter, setFilter] = useState<'waiting' | 'all'>(() => (isOthers && waitingCount > 0 ? 'waiting' : 'all'));
   const shown = isOthers && filter === 'waiting' ? requests.filter(isWaitingForAdmin) : requests;
+
+  const mediaLink = useMediaLinks(
+    shown.filter((r) => r.status === 'available').map((r) => ({ type: r.mediaType, tmdbId: r.tmdbId, tvdbId: r.tvdbId })),
+    requestHeaders
+  );
 
   const getStatusLabel = (status: RequestStatus) => {
     switch (status) {
@@ -124,6 +133,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           t={t}
           canDecide={isAdmin && isUndecided(opened)}
           showUser={isOthers || opened.userId !== currentUser?.id}
+          standardAvailable={Boolean(opened.mediaType === 'movie' ? standardServers?.movie : standardServers?.series)}
           requestHeaders={requestHeaders}
           onClose={() => setOpened(null)}
           onApprove={async (choice) => {
@@ -241,12 +251,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     key={req.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 hover:bg-white/[0.02] transition-colors"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setOpened(req)}
-                      title={t.wishOpenDetails}
-                      className="group flex items-center gap-4 min-w-0 text-left cursor-pointer"
-                    >
+                    <div className="group relative flex items-center gap-4 min-w-0">
                       <img
                         src={resolvePosterSrc(req.posterKey, req.posterUrl)}
                         alt=""
@@ -254,7 +259,17 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         className="h-16 w-11 shrink-0 rounded-md object-cover border border-white/10"
                       />
                       <div className="min-w-0">
-                        <h3 className="font-display text-sm font-semibold text-white truncate group-hover:underline">{req.mediaTitle}</h3>
+                        <h3 className="font-display text-sm font-semibold text-white truncate">
+                          {/* Covers the whole row, except the link on the status. */}
+                          <button
+                            type="button"
+                            onClick={() => setOpened(req)}
+                            title={t.wishOpenDetails}
+                            className="block max-w-full truncate text-left cursor-pointer group-hover:underline after:absolute after:inset-0"
+                          >
+                            {req.mediaTitle}
+                          </button>
+                        </h3>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
                           <span>{req.mediaType === 'movie' ? t.movieLabel : t.seriesLabel}</span>
                           <span aria-hidden="true">·</span>
@@ -280,10 +295,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                           )}
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                          <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${color}`}>
+                          <MediaLink
+                            href={req.status === 'available' ? mediaLink({ type: req.mediaType, tmdbId: req.tmdbId }) : undefined}
+                            label={t.openInMedia}
+                            className={`relative z-10 inline-flex items-center gap-1.5 text-xs font-medium ${color}`}
+                          >
                             <Icon className="h-3.5 w-3.5" />
                             {label}
-                          </span>
+                          </MediaLink>
                           <span className="text-xs text-slate-500 font-mono tabular-nums">
                             {formatLocalizedDateTime(req.availableAt || req.updatedAt, language)}
                           </span>
@@ -293,6 +312,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         )}
                         {req.status === 'declined' && req.declineReason && (
                           <p className="mt-1 text-xs text-red-300/90 break-words">{fill(t.declineReasonShown, { reason: req.declineReason })}</p>
+                        )}
+                        {req.declined4k && (
+                          <p className="mt-1 text-xs text-amber-200/90 break-words">
+                            {t.declined4kShown}
+                            {req.declined4k.reason ? ` · ${fill(t.declined4kReasonShown, { reason: req.declined4k.reason })}` : ''}
+                          </p>
                         )}
                         {req.regret?.status === 'pending' && (
                           <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-amber-300 break-words">
@@ -308,7 +333,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                           <p className="mt-0.5 text-xs text-slate-400 break-words">{fill(t.regretAnswerShown, { answer: req.regret.answer })}</p>
                         )}
                       </div>
-                    </button>
+                    </div>
 
                     {!isOthers && !isAdmin && (canRegret(req) || req.regret?.status === 'pending') && (
                       <div className="flex flex-wrap items-center gap-2 shrink-0">

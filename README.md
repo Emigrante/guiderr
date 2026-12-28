@@ -54,14 +54,16 @@ It runs as a single Docker container, needs no database, and is available in **1
 - New episodes and digital movie releases from Sonarr and Radarr, day by day, with posters.
 - Green when a title is on the server (with the time it arrived), red when it is missing or not out yet.
 - Series and season premieres, season, mid-season and series finales, and 4K marks, also when one Sonarr or Radarr handles both HD and 4K.
+- **Straight to the title:** *Available* is a link that opens the title in Plex, Jellyfin or Emby, in the guide, on wishes and in the title window, and the e-mail that a wish is ready has the same link.
 - **Upcoming movies:** movies in Radarr that are still waiting for a digital release.
 
 **Wishes**
 - Browse movies and series that are not on your server by top list (trending, top rated, in cinemas now, box office hits, on TV now, and with Trakt: most watched and most downloaded), streaming service (Netflix, HBO Max, Disney+, NRK TV …), 22 genres or theme, or search by title or IMDb link.
 - Choose seasons and 4K; seasons already on the server or already wished for are shown but locked. Titles you have in HD can be wished for in 4K, with separate 4K servers or one Sonarr/Radarr for both.
 - Other users' wishes have their own **User wishes** page for the administrator, with a badge counting those waiting.
-- Click a wish to see the title (poster, overview, genres, rating, who wished for it) and, for series, which seasons were wished for, which were not and which are already on the server. Approve right there with folder (showing free space), quality profile and tags, and add or leave out seasons; the title is added to Sonarr or Radarr and searched for. A title that is already there keeps its folder and gets the profile you choose. Only the wished seasons are monitored in Sonarr, and Guiderr checks afterwards that they really are, so they are downloaded. The wish turns *Available* by itself when the download is done.
+- Click a wish to see the title (poster, overview, genres, rating, who wished for it, and with OMDb its IMDb rating) and, for series, which seasons were wished for, which were not and which are already on the server. Approve right there with folder (showing free space), quality profile and tags, and add or leave out seasons; the title is added to Sonarr or Radarr and searched for. The quality profile you chose the last time is picked for you. A title that is already there keeps its folder and gets the profile you choose. Only the wished seasons are monitored in Sonarr, and Guiderr checks afterwards that they really are, so they are downloaded. The wish turns *Available* by itself when the download is done.
 - **Decline with a reason:** when you decline a wish you can write why (optional). The user sees it on the wish, in an in-app notification and in the e-mail.
+- **Standard instead of 4K:** a 4K wish can be declined in 4K and approved in standard quality in one go, with an optional reason. It goes to the regular Sonarr/Radarr, and the user is told in the app and by e-mail.
 - **Regret a wish:** users can regret a wish they got and ask for it to be deleted, with an optional reason. The administrator is told, sees exactly what would be deleted, and chooses **Delete** or **Keep**, with an optional answer. Delete removes the movie, or the wished seasons of a series, with their files from Sonarr/Radarr, and the media server scans the library afterwards. What other users have wished for is kept. The user gets the decision by e-mail and in the app.
 - **Repair seasons in Sonarr:** finds wished series where a wished season is not marked for download (left behind by versions before 1.5.0) and marks it and searches for it with one click, under **Admin → Integrations**.
 - Quotas per user (per day, week, month or year, or unlimited) and per-user permissions for movies, series and 4K.
@@ -73,13 +75,14 @@ It runs as a single Docker container, needs no database, and is available in **1
 
 **Your server, your look**
 - One media server per installation, chosen when setting up: **Plex** (sign-in through plex.tv), **Jellyfin** (username and password, or Quick Connect) or **Emby** (username and password). The first account to sign in becomes the administrator; on Jellyfin and Emby it must be an administrator on the server.
+- **More administrators:** give any user the administrator role in Guiderr. They do not need to be an administrator on the media server, and get no extra rights there.
 - Upload your own logo, and the colour palette follows it. Favicon, e-mail logo and a logo watermark too.
 - Titles are shown in each user's language where TMDB has a translation.
 - API keys, passwords and media server tokens are stored encrypted (AES-256-GCM).
 
 ## Quick start
 
-You need a Linux server, or Docker on another system such as [Windows with Docker Desktop](docs/GUIDE.md#windows-docker-desktop), a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID is optional.
+You need a Linux server, or Docker on another system such as [Windows with Docker Desktop](docs/GUIDE.md#windows-docker-desktop), a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
 
 ### Install script (Linux)
 
@@ -128,7 +131,7 @@ services:
 Open `http://<server-ip>:3000` (or your domain, if the install script set up a web server):
 
 1. Pick your language in the drop-down, **sign in** and choose your media server: Plex, Jellyfin or Emby. The first account becomes the administrator. For Jellyfin and Emby you also give the server's address (such as `http://192.168.1.10:8096`) and sign in with an administrator account on it.
-2. In **Admin → Integrations**, check the media server (for Plex, choose your server), paste your TMDB key, and connect Sonarr and Radarr. Guiderr knows whether it runs in Docker: if a Sonarr/Radarr address does not reach it from there (such as `localhost` inside a container), it tries the Docker host and the usual container names, checks them with the API key and tells you where it found it. Optionally add a free Trakt Client ID for the *Most watched* and *Most downloaded* lists, and to fill in when a search finds little on TMDB or a series has no TVDB id there.
+2. In **Admin → Integrations**, check the media server (for Plex, choose your server), paste your TMDB key, and connect Sonarr and Radarr. Guiderr knows whether it runs in Docker: if a Sonarr/Radarr address does not reach it from there (such as `localhost` inside a container), it tries the Docker host and the usual container names, checks them with the API key and tells you where it found it. Optionally add a free Trakt Client ID for the *Most watched* and *Most downloaded* lists, and to fill in when a search finds little on TMDB or a series has no TVDB id there, and a free OMDb API key to show IMDb ratings.
 3. Share the address with your users. Everyone with an account on your media server can sign in.
 4. Used Seerr before? In **Admin → Plex Users** (Jellyfin Users, Emby Users) **→ Import from Seerr**, enter the Seerr address (the one you open Seerr with, e.g. `http://192.168.1.10:5055`, not a login page in front of Seerr) and API key. Guiderr knows whether it runs in Docker: if the address does not reach Seerr from there (such as `localhost` inside a container), it tries the Docker host and the usual Seerr container names and tells you where it found Seerr. Then import the users you want and their request history. See [Moving from Seerr](docs/GUIDE.md#moving-from-seerr).
 5. Added series with an earlier version and the wished seasons are unchecked in Sonarr? Run **Admin → Integrations → Repair seasons in Sonarr**. See [Repair seasons in Sonarr](docs/GUIDE.md#repair-seasons-in-sonarr).
@@ -188,9 +191,9 @@ Open pull requests against `main`. Translations live in `src/i18n/`, `server/i18
 
 ## Acknowledgements
 
-Metadata, posters and localized titles come from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
+Metadata, posters and localized titles come from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB. IMDb ratings (optional) come from [OMDb](https://www.omdbapi.com/), whose content is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
-Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Jellyfin, Emby, Sonarr or Radarr.
+Guiderr is an independent project and is not affiliated with or endorsed by Plex, Inc., Jellyfin, Emby, Sonarr, Radarr, IMDb or OMDb.
 
 ## Support the Project
 

@@ -48,7 +48,12 @@ export function canRequest(user: UserAccount, type: MediaType, is4k: boolean): b
 
 /** The user as sent to the browser, with usage for the current period filled in. */
 export function publicUser(db: StoredDatabase, user: UserAccount): UserAccount {
-  return { ...user, movieQuotaUsed: quotaUsed(db, user, 'movie'), tvQuotaUsed: quotaUsed(db, user, 'series') };
+  return {
+    ...user,
+    movieQuotaUsed: quotaUsed(db, user, 'movie'),
+    tvQuotaUsed: quotaUsed(db, user, 'series'),
+    isOwner: Boolean(db.ownerUserId) && user.serverUserId === db.ownerUserId,
+  };
 }
 
 /** Text used in e-mails in the system language, e.g. "2 of 3 per month" or "unlimited". */

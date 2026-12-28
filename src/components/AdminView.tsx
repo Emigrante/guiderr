@@ -46,6 +46,7 @@ import { SeasonRepairPanel } from './SeasonRepairPanel';
 import { UpdatePanel } from './UpdatePanel';
 import { DEFAULT_WATERMARK } from './Watermark';
 import { DEFAULT_LOGO } from './BrandMark';
+import { ScrollRow } from './ScrollRow';
 
 interface AdminViewProps {
   integrations: IntegrationsPublicView | null;
@@ -60,6 +61,8 @@ interface AdminViewProps {
   onSaveEmail: (patch: Record<string, unknown>) => Promise<boolean>;
   onTestEmail: (body: Record<string, unknown>) => Promise<{ ok: boolean; message: string }>;
   users: UserAccount[];
+  /** The admin using the panel: taking away their own role asks first. */
+  currentUserId?: string;
   logs: OperationalLog[];
   t: TranslationDict;
   /** Language the admin panel is shown in. */
@@ -131,6 +134,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onSaveEmail,
   onTestEmail,
   users,
+  currentUserId,
   logs,
   t,
   language,
@@ -151,6 +155,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  /** The admin has unticked their own role or access: it is only taken away once they confirm. */
+  const [confirmSelf, setConfirmSelf] = useState<'role' | 'access' | null>(null);
   const [selectingServerId, setSelectingServerId] = useState<string | null>(null);
   const [selectedConnByServer, setSelectedConnByServer] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -189,12 +195,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [mediaUrl, setMediaUrl] = useState(savedMedia?.url || '');
   const [mediaKey, setMediaKey] = useState('');
   const [mediaServerName, setMediaServerName] = useState(String(savedMedia?.extra?.serverName || ''));
+  const [mediaPublicUrl, setMediaPublicUrl] = useState(String(savedMedia?.extra?.publicUrl || ''));
   useEffect(() => {
     if (!savedMedia) return;
     setMediaUrl(savedMedia.url || '');
     setMediaServerName(String(savedMedia.extra?.serverName || ''));
+    setMediaPublicUrl(String(savedMedia.extra?.publicUrl || ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedMedia?.url, savedMedia?.extra?.serverName]);
+  }, [savedMedia?.url, savedMedia?.extra?.serverName, savedMedia?.extra?.publicUrl]);
 
   // TMDB
   const [tmdbEnabled, setTmdbEnabled] = useState(integrations?.tmdb.enabled ?? false);
@@ -211,6 +219,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
   useEffect(() => {
     if (savedTraktEnabled !== undefined) setTraktEnabled(savedTraktEnabled);
   }, [savedTraktEnabled]);
+
+  // OMDb (optional, IMDb ratings)
+  const [omdbEnabled, setOmdbEnabled] = useState(integrations?.omdb?.enabled ?? false);
+  const [omdbKey, setOmdbKey] = useState('');
+  const savedOmdbEnabled = integrations?.omdb?.enabled;
+  useEffect(() => {
+    if (savedOmdbEnabled !== undefined) setOmdbEnabled(savedOmdbEnabled);
+  }, [savedOmdbEnabled]);
 
   // Sonarr / Radarr (regular and 4K)
   const [arrForms, setArrForms] = useState<Record<ArrServiceKey, ArrFormState>>(() => ({
@@ -304,6 +320,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 url: mediaUrl,
                 ...(mediaKey ? { apiKey: mediaKey } : {}),
                 serverName: mediaServerName,
+                publicUrl: mediaPublicUrl,
               },
             }
           : {
@@ -324,6 +341,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
           enabled: traktEnabled,
           ...(traktKey ? { apiKey: traktKey } : {}),
         },
+        omdb: {
+          enabled: omdbEnabled,
+          ...(omdbKey ? { apiKey: omdbKey } : {}),
+        },
         ...arrPayload,
         notifications: {
           ntfyUrl,
@@ -339,9 +360,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
       setMediaKey('');
       setTmdbKey('');
       setTraktKey('');
+      setOmdbKey('');
       setFcmKey('');
       setWebhookSecret('');
       notify(t.adminConfigSaved);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : t.errorGeneric, false);
     } finally {
       setSaving(false);
     }
@@ -455,13 +479,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-white/[0.08] pb-3">
+      <ScrollRow activeId={activeTab} className="border-b border-white/[0.08]" rowClassName="items-center gap-2 pb-3">
         {tabs.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
             <button
               key={id}
               type="button"
+              data-active={active}
               onClick={() => setActiveTab(id)}
               className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 active ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200'
@@ -472,7 +497,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             </button>
           );
         })}
-      </div>
+      </ScrollRow>
 
       {/* Tab 1: Integrations */}
       {activeTab === 'integrations' && (
@@ -519,6 +544,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     placeholder={MEDIA_SERVER_EXAMPLE_URLS[mediaServer]}
                     className={inputClass}
                   />
+                </div>
+                <div>
+                  <label htmlFor="media-server-public-url" className="block text-xs text-slate-400 mb-1">
+                    {t.adminMediaPublicUrl}
+                  </label>
+                  {/* Not type="url": the server adds http:// itself and says what is wrong. */}
+                  <input
+                    id="media-server-public-url"
+                    type="text"
+                    inputMode="url"
+                    value={mediaPublicUrl}
+                    onChange={(e) => setMediaPublicUrl(e.target.value)}
+                    placeholder={`https://${mediaServer}.example.com`}
+                    className={inputClass}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">{t.adminMediaPublicUrlHelp}</p>
                 </div>
                 <div>
                   <label htmlFor="media-server-key" className="block text-xs text-slate-400 mb-1">
@@ -816,6 +857,48 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 onClick={async () => {
                   const res = await onTestService('trakt', { apiKey: traktKey });
                   notify(`Trakt: ${res.message}${res.unsaved ? ` ${t.unsavedTestNote}` : ''}`, res.ok);
+                }}
+                className="rounded-lg border border-white/[0.12] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.05] cursor-pointer"
+              >
+                {t.testConnection}
+              </button>
+            </div>
+
+            {/* OMDb */}
+            <div className="rounded-xl border border-white/[0.08] bg-[#131924] p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-base font-semibold text-white">OMDb</h3>
+                  <p className="text-xs text-slate-400">{integrations?.omdb?.lastMessage || t.adminNotTested}</p>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={omdbEnabled}
+                    onChange={(e) => setOmdbEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand-primary)]"
+                  />
+                  {t.enabledLabel}
+                </label>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">{t.omdbHelp}</p>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  API Key {integrations?.omdb?.hasSecret ? `(${integrations.omdb.maskedSecret})` : ''}
+                </label>
+                <input
+                  type="password"
+                  value={omdbKey}
+                  onChange={(e) => setOmdbKey(e.target.value)}
+                  placeholder={integrations?.omdb?.hasSecret ? t.keepKeyPlaceholder : t.adminPasteOmdbKey}
+                  className={inputClass}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await onTestService('omdb', { apiKey: omdbKey });
+                  notify(`OMDb: ${res.message}${res.unsaved ? ` ${t.unsavedTestNote}` : ''}`, res.ok);
                 }}
                 className="rounded-lg border border-white/[0.12] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.05] cursor-pointer"
               >
@@ -1367,6 +1450,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <p className="text-xs text-slate-400">
             {fill(t.adminUsersHelp, { tab: t.tabSettings })}
           </p>
+          <p className="text-xs text-slate-400">{t.adminGuiderrAdminHelp}</p>
           <SeerrImportPanel t={t} requestHeaders={requestHeaders} notify={notify} onImported={onReload} />
           {users.length === 0 && (
             <div className="rounded-xl border border-white/[0.08] bg-[#131924] px-5 py-8 text-center text-sm text-slate-400">
@@ -1381,26 +1465,73 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <p className="font-display text-sm font-semibold text-white truncate">{u.username}</p>
                     {mediaServer === 'plex' && <p className="text-xs text-slate-400 truncate">{u.email || t.adminNoEmail}</p>}
                   </div>
-                  <div className="flex items-center gap-3 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => updateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1 text-slate-200 hover:border-white/25 cursor-pointer"
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                    <label
+                      title={u.isOwner ? t.adminOwnerAlwaysAdmin : undefined}
+                      className={`inline-flex items-center gap-1.5 text-slate-300 ${u.isOwner ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                     >
+                      <input
+                        type="checkbox"
+                        checked={u.role === 'admin' && !(confirmSelf === 'role' && u.id === currentUserId)}
+                        disabled={u.isOwner}
+                        onChange={(e) => {
+                          // One click would shut them out of this panel at once: ask first. Ticking it again cancels.
+                          if (u.id === currentUserId) {
+                            setConfirmSelf(e.target.checked ? null : 'role');
+                            return;
+                          }
+                          void updateUser(u.id, { role: e.target.checked ? 'admin' : 'user' });
+                        }}
+                        className="h-4 w-4 accent-[var(--brand-primary)]"
+                      />
                       <Shield className="h-3 w-3" style={{ color: u.role === 'admin' ? 'var(--brand-primary)' : undefined }} />
-                      {u.role === 'admin' ? t.roleAdmin : t.roleUser}
-                    </button>
+                      {t.adminGuiderrAdmin}
+                    </label>
                     <label className="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={u.hasServerAccess}
-                        onChange={(e) => updateUser(u.id, { hasServerAccess: e.target.checked })}
+                        checked={u.hasServerAccess && !(confirmSelf === 'access' && u.id === currentUserId)}
+                        onChange={(e) => {
+                          // They would be signed out at once and could not come back; the owner is never shut out.
+                          if (u.id === currentUserId && !u.isOwner) {
+                            setConfirmSelf(e.target.checked ? null : 'access');
+                            return;
+                          }
+                          void updateUser(u.id, { hasServerAccess: e.target.checked });
+                        }}
                         className="h-4 w-4 accent-[var(--brand-primary)]"
                       />
                       {t.adminServerAccess}
                     </label>
                   </div>
                 </div>
+
+                {confirmSelf && u.id === currentUserId && (
+                  <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 space-y-3">
+                    <p className="text-xs text-red-200">
+                      {confirmSelf === 'role' ? t.adminSelfDemoteWarning : t.adminSelfAccessWarning}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setConfirmSelf(null);
+                          await updateUser(u.id, confirmSelf === 'role' ? { role: 'user' } : { hasServerAccess: false });
+                        }}
+                        className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-500 cursor-pointer"
+                      >
+                        {confirmSelf === 'role' ? t.adminSelfDemoteConfirm : t.adminSelfAccessConfirm}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmSelf(null)}
+                        className="rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-300 hover:bg-white/5 cursor-pointer"
+                      >
+                        {t.cancelButton}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {(['movie', 'series'] as const).map((type) => {
@@ -1425,13 +1556,35 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   })}
                 </div>
 
+                <UserTextField
+                  key={`name-${u.id}-${u.customName ? u.username : ''}`}
+                  id={`user-name-${u.id}`}
+                  label={t.adminUserName}
+                  saved={u.customName ? u.username : ''}
+                  placeholder={u.serverUsername || u.username}
+                  help={t.adminUserNameHelp}
+                  maxLength={60}
+                  onSave={async (name) => {
+                    const shown = name || u.serverUsername || u.username;
+                    const ok = await updateUser(u.id, { username: name });
+                    if (ok) notify(fill(t.adminUserNameSaved, { user: shown }));
+                    return ok;
+                  }}
+                />
+
                 {mediaServer !== 'plex' && (
-                  <UserEmailField
-                    key={`${u.id}-${u.email}`}
-                    t={t}
-                    user={u}
+                  <UserTextField
+                    key={`email-${u.id}-${u.email}`}
+                    id={`user-email-${u.id}`}
+                    type="email"
+                    label={t.adminUserEmail}
+                    saved={u.email || ''}
+                    placeholder={t.adminNoEmail}
+                    help={u.email ? undefined : t.adminUserEmailHelp}
                     onSave={async (email) => {
-                      if (await updateUser(u.id, { email })) notify(fill(t.adminUserEmailSaved, { user: u.username }));
+                      const ok = await updateUser(u.id, { email });
+                      if (ok) notify(fill(t.adminUserEmailSaved, { user: u.username }));
+                      return ok;
                     }}
                   />
                 )}
@@ -1673,39 +1826,50 @@ const QuotaEditor: React.FC<{ value: QuotaSetting; t: TranslationDict; onChange:
   );
 };
 
-/** Jellyfin and Emby: the admin enters the user's e-mail address, saved when the field is left or Enter is pressed. */
-const UserEmailField: React.FC<{ t: TranslationDict; user: UserAccount; onSave: (email: string) => Promise<void> }> = ({
-  t,
-  user,
-  onSave,
-}) => {
-  const [value, setValue] = useState(user.email || '');
-  const save = () => {
-    if (value.trim() !== (user.email || '')) void onSave(value.trim());
+/** A text about a user that the admin can change, saved when the field is left or Enter is pressed. */
+const UserTextField: React.FC<{
+  id: string;
+  label: string;
+  saved: string;
+  placeholder: string;
+  help?: string;
+  type?: 'text' | 'email';
+  maxLength?: number;
+  /** Answers whether it was saved, so a refused value can be tried again. */
+  onSave: (value: string) => Promise<boolean>;
+}> = ({ id, label, saved, placeholder, help, type = 'text', maxLength, onSave }) => {
+  const [value, setValue] = useState(saved);
+  // What was sent last, so leaving the field after pressing Enter does not save it once more.
+  const sent = useRef(saved);
+  const save = async () => {
+    const next = value.trim();
+    if (next === sent.current) return;
+    sent.current = next;
+    if (!(await onSave(next))) sent.current = saved;
   };
-  const id = `user-email-${user.id}`;
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-slate-300">
-        {t.adminUserEmail}
+        {label}
       </label>
       <input
         id={id}
-        type="email"
+        type={type}
         autoComplete="off"
+        maxLength={maxLength}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        onBlur={save}
+        onBlur={() => void save()}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            save();
+            void save();
           }
         }}
-        placeholder={t.adminNoEmail}
+        placeholder={placeholder}
         className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0B0F17] px-3 text-xs text-white focus:border-[var(--brand-primary)] focus:outline-none"
       />
-      {!user.email && <p className="mt-1 text-[11px] text-slate-500">{t.adminUserEmailHelp}</p>}
+      {help && <p className="mt-1 text-[11px] text-slate-500">{help}</p>}
     </div>
   );
 };

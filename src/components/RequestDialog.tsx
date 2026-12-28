@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Film, Loader2, Star, Tv, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Film, Loader2, Star, Tv, X, XCircle } from 'lucide-react';
 import type { ArrOptions, LanguageCode, MediaRequest, TitleDetails } from '../types';
 import { fill, formatLocalizedDateTime, localeFor, type TranslationDict } from '../i18n/translations';
 import { resolvePosterSrc } from '../utils/mediaArtwork';
+import { ImdbLink } from './ImdbLink';
+import { MediaLink, useMediaLinks } from './MediaLink';
 
 export interface ApproveChoice {
   rootFolder?: string;
@@ -10,7 +12,13 @@ export interface ApproveChoice {
   tags?: number[];
   /** Series: the seasons to add (may differ from what the user wished for). */
   seasons?: number[];
+  /** A 4K wish declined in 4K and approved in standard quality instead, with why (optional). */
+  standardInstead?: boolean;
+  reason?: string;
 }
+
+/** Longest reason the server keeps. */
+const MAX_REASON = 500;
 
 /** "1,2 TB" / "850 GB" in the user's language. */
 function formatBytes(bytes: number, lang: LanguageCode): string {
@@ -42,15 +50,25 @@ export const RequestDialog: React.FC<{
   canDecide: boolean;
   /** Shows who sent the wish. */
   showUser: boolean;
+  /** The regular Sonarr/Radarr is set up, so a 4K wish can be approved in standard quality instead. */
+  standardAvailable?: boolean;
   requestHeaders: () => Record<string, string>;
   onClose: () => void;
   onApprove: (choice: ApproveChoice) => Promise<void>;
   onDecline: () => Promise<void>;
-}> = ({ request, language, t, canDecide, showUser, requestHeaders, onClose, onApprove, onDecline }) => {
+}> = ({ request, language, t, canDecide, showUser, standardAvailable = false, requestHeaders, onClose, onApprove, onDecline }) => {
   const isSeries = request.mediaType === 'series';
-  const quality = request.is4k ? '4k' : 'hd';
-  const service = `${isSeries ? 'sonarr' : 'radarr'}${request.is4k ? '4k' : ''}`;
-  const appName = `${isSeries ? 'Sonarr' : 'Radarr'}${request.is4k ? ' 4K' : ''}`;
+  // A 4K wish is approved in 4K, or declined in 4K and approved in standard quality instead.
+  const canChooseStandard = canDecide && request.is4k && standardAvailable;
+  const [target, setTarget] = useState<'4k' | 'standard'>('4k');
+  const [reason4k, setReason4k] = useState('');
+  const toStandard = canChooseStandard && target === 'standard';
+  const targetIs4k = request.is4k && !toStandard;
+  /** The quality the wish was made in, and the one it is approved in. */
+  const wishQuality = request.is4k ? '4k' : 'hd';
+  const quality = targetIs4k ? '4k' : 'hd';
+  const service = `${isSeries ? 'sonarr' : 'radarr'}${targetIs4k ? '4k' : ''}`;
+  const appName = `${isSeries ? 'Sonarr' : 'Radarr'}${targetIs4k ? ' 4K' : ''}`;
 
   const [details, setDetails] = useState<TitleDetails | null>(null);
   const [detailsFailed, setDetailsFailed] = useState(false);
@@ -74,7 +92,7 @@ export const RequestDialog: React.FC<{
         setDetails(body);
         // A wish without a season list means every season that is not on the server.
         if (isSeries && !request.requestedSeasons?.length) {
-          const onServer = body.serverSeasons?.[quality] || [];
+          const onServer = body.serverSeasons?.[wishQuality] || [];
           setSeasons((body.seasons || []).map((s) => s.seasonNumber).filter((n) => !onServer.includes(n)));
         }
       })
@@ -82,12 +100,16 @@ export const RequestDialog: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [request, language, requestHeaders, isSeries, quality]);
+  }, [request, language, requestHeaders, isSeries, wishQuality]);
 
-  // Folders, quality profiles and tags in Sonarr/Radarr, only when the wish can be approved.
+  // Folders, quality profiles and tags in Sonarr/Radarr, only when the wish can be approved. Fetched again for the
+  // regular Sonarr/Radarr when a 4K wish is to be approved in standard quality: its folders, profiles and tags differ.
   useEffect(() => {
     if (!canDecide) return;
     let cancelled = false;
+    setOptions(null);
+    setOptionsError(null);
+    setTags([]);
     fetch(`/api/admin/arr/${service}/options`, {
       method: 'POST',
       headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
@@ -104,8 +126,14 @@ export const RequestDialog: React.FC<{
           [...body.rootFolders].sort((a, b) => (b.freeSpace || 0) - (a.freeSpace || 0))[0];
         setRootFolder(preferred?.path || '');
         // A title that is already there starts on the profile it has now, unless it is to go from HD to 4K.
+        // A new one starts on the profile chosen the last time.
         setQualityProfileId(
-          body.existing?.upgradeProfileId || body.existing?.qualityProfileId || body.defaults?.qualityProfileId || body.qualityProfiles[0]?.id || ''
+          body.existing?.upgradeProfileId ||
+            body.existing?.qualityProfileId ||
+            body.lastProfileId ||
+            body.defaults?.qualityProfileId ||
+            body.qualityProfiles[0]?.id ||
+            ''
         );
       })
       .catch((err) => !cancelled && setOptionsError(err instanceof Error ? err.message : t.errorGeneric));
@@ -158,6 +186,7 @@ export const RequestDialog: React.FC<{
           qualityProfileId: qualityProfileId || undefined,
           tags,
           seasons: isSeries ? seasons : undefined,
+          ...(toStandard ? { standardInstead: true, reason: reason4k.trim() } : {}),
         });
       } else {
         await onDecline();
@@ -167,6 +196,9 @@ export const RequestDialog: React.FC<{
     }
   };
 
+  const onMediaServer =
+    request.status === 'available' ? [{ type: request.mediaType, tmdbId: request.tmdbId, tvdbId: request.tvdbId }] : [];
+  const mediaUrl = useMediaLinks(onMediaServer, requestHeaders)({ type: request.mediaType, tmdbId: request.tmdbId });
   const title = details?.title || request.mediaTitle;
   const poster = details?.posterUrl || resolvePosterSrc(request.posterKey, request.posterUrl);
   const noSeasonChosen = isSeries && seasons.length === 0;
@@ -235,23 +267,43 @@ export const RequestDialog: React.FC<{
                 {details?.rating ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                    <span title="TMDB" className="inline-flex items-center gap-1 font-mono tabular-nums">
                       <Star className="h-3 w-3 text-amber-300" />
                       {details.rating.toFixed(1)}
                     </span>
                   </>
                 ) : null}
+                {details?.imdbId && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <ImdbLink imdbId={details.imdbId} rating={details.imdbRating} />
+                  </>
+                )}
               </div>
               <p className="text-xs text-slate-400">
                 {showUser
                   ? fill(t.wishedBy, { user: request.username, date: formatLocalizedDateTime(request.createdAt, language) })
                   : formatLocalizedDateTime(request.createdAt, language)}
               </p>
+              {request.status === 'available' && (
+                <p className="text-xs font-medium text-emerald-400">
+                  <MediaLink href={mediaUrl} label={t.openInMedia} className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {t.statusAvailable}
+                  </MediaLink>
+                </p>
+              )}
               {request.status === 'failed' && request.statusMessage && (
                 <p className="text-xs text-red-300/90">{request.statusMessage}</p>
               )}
               {request.status === 'declined' && request.declineReason && (
                 <p className="text-xs text-red-300/90 break-words">{fill(t.declineReasonShown, { reason: request.declineReason })}</p>
+              )}
+              {request.declined4k && (
+                <div className="text-xs text-amber-200/90 break-words">
+                  <p className="font-medium">{t.declined4kShown}</p>
+                  {request.declined4k.reason && <p>{fill(t.declined4kReasonShown, { reason: request.declined4k.reason })}</p>}
+                </div>
               )}
             </div>
           </div>
@@ -345,6 +397,50 @@ export const RequestDialog: React.FC<{
           {/* Approve form */}
           {canDecide && (
             <div className="space-y-4 rounded-xl border border-white/[0.08] bg-[#0B0F17]/60 p-4">
+              {canChooseStandard && (
+                <div className="space-y-3">
+                  <div role="radiogroup" aria-label={t.qualityLabel} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {(['4k', 'standard'] as const).map((value) => (
+                      <label
+                        key={value}
+                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                          target === value
+                            ? 'border-[var(--brand-primary)] bg-white/[0.04] text-white'
+                            : 'border-white/[0.08] bg-[#0B0F17] text-slate-300 hover:border-white/25'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="approve-target"
+                          value={value}
+                          checked={target === value}
+                          disabled={busy !== null}
+                          onChange={() => setTarget(value)}
+                          className="h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
+                        />
+                        {value === '4k' ? t.approveAs4k : t.approveAsStandard}
+                      </label>
+                    ))}
+                  </div>
+                  {toStandard && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-slate-400 leading-relaxed">{t.approveAsStandardHelp}</p>
+                      <label htmlFor="approve-reason-4k" className="block text-xs text-slate-400">
+                        {t.declined4kReasonLabel}
+                      </label>
+                      <textarea
+                        id="approve-reason-4k"
+                        value={reason4k}
+                        onChange={(e) => setReason4k(e.target.value)}
+                        maxLength={MAX_REASON}
+                        rows={2}
+                        placeholder={t.declined4kReasonPlaceholder}
+                        className="w-full resize-y rounded-lg border border-white/[0.1] bg-[#0B0F17] px-3 py-2 text-sm text-white focus:border-[var(--brand-primary)] focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
               <h3 className="font-display text-sm font-semibold text-slate-200">{fill(t.approveSection, { app: appName })}</h3>
               {optionsError ? (
                 <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">{optionsError}</p>
@@ -372,7 +468,9 @@ export const RequestDialog: React.FC<{
                               ? ` (${t.approveCurrent})`
                               : p.id === options.defaults?.qualityProfileId
                                 ? ` (${t.approveDefault})`
-                                : ''}
+                                : p.id === options.lastProfileId
+                                  ? ` (${t.approveLastUsed})`
+                                  : ''}
                           </option>
                         ))}
                       </select>
@@ -475,7 +573,7 @@ export const RequestDialog: React.FC<{
                 style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-contrast)' }}
               >
                 {busy === 'approve' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                {request.status === 'failed' ? t.retryAction : t.approveAction}
+                {toStandard ? t.approveStandardAction : request.status === 'failed' ? t.retryAction : t.approveAction}
               </button>
             </div>
           )}

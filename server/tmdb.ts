@@ -219,7 +219,7 @@ interface TmdbDetails {
   translations?: { translations: TmdbTranslation[] };
 }
 
-export type LocalizedDetails = Omit<TitleDetails, 'onServer' | 'existingRequest' | 'serverSeasons' | 'requestedSeasons'> & {
+export type LocalizedDetails = Omit<TitleDetails, 'onServer' | 'existingRequest' | 'serverSeasons' | 'requestedSeasons' | 'imdbRating'> & {
   numberOfSeasons?: number;
   originalLanguage?: string;
   adult?: boolean;

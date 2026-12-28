@@ -4,6 +4,7 @@ import type { AppNotification, BrandingConfig, LanguageCode, UserAccount } from 
 import { SUPPORTED_LANGUAGES, clockOptions, type TranslationDict } from '../i18n/translations';
 import { quotaDisplay } from '../utils/quota';
 import { BrandMark } from './BrandMark';
+import { ScrollRow } from './ScrollRow';
 
 export type ActiveView = 'guide' | 'upcoming' | 'discover' | 'requests' | 'userRequests' | 'admin';
 
@@ -335,13 +336,14 @@ export const TopNav: React.FC<TopNavProps> = ({
       </div>
 
       {/* Tab row inside the header on phones and tablets: the links only fit beside the logo on wide screens */}
-      <div className="flex xl:hidden border-t border-white/[0.06] overflow-x-auto px-4 gap-5 sm:px-6 lg:px-8">
+      <ScrollRow activeId={activeView} className="xl:hidden border-t border-white/[0.06]" rowClassName="gap-5 px-4 sm:px-6 lg:px-8">
         {navItems.map((item) => {
           const isActive = activeView === item.id;
           return (
             <button
               key={item.id}
               type="button"
+              data-active={isActive}
               onClick={() => onSelectView(item.id)}
               className={`py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                 isActive ? 'text-white' : 'border-transparent text-slate-400'
@@ -353,7 +355,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             </button>
           );
         })}
-      </div>
+      </ScrollRow>
     </header>
   );
 };

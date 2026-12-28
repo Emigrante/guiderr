@@ -2,6 +2,7 @@ import type { MediaRequest, MediaType, RequestStatus, SeerrImportResult, SeerrUs
 import { findArrId, serviceFor } from './arr.ts';
 import { cleanBaseUrl, fetchWithTimeout, HttpError, mapLimit } from './http.ts';
 import { ALL_PERMISSIONS, UNLIMITED_QUOTA, isEndpointReady, type StoredDatabase } from './store.ts';
+import { accountName } from './userName.ts';
 import { getDetails, isTmdbReady } from './tmdb.ts';
 import { trSystem } from './i18n.ts';
 import { serverUserIdFor } from '../src/utils/mediaServer.ts';
@@ -187,7 +188,7 @@ function findExistingUser(db: StoredDatabase, u: SeerrUser): UserAccount | undef
   return (
     db.users.find((x) => x.seerrUserId === u.id) ||
     (serverUserId ? db.users.find((x) => x.serverUserId === serverUserId) : undefined) ||
-    db.users.find((x) => x.username.toLowerCase() === name) ||
+    db.users.find((x) => accountName(x).toLowerCase() === name) ||
     (email ? db.users.find((x) => x.email && x.email.toLowerCase() === email) : undefined)
   );
 }

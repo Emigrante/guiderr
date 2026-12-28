@@ -38,6 +38,7 @@ import {
 } from './server/arr.ts';
 import { decryptSecret, encryptSecret, generateToken, secretsMatch } from './server/crypto.ts';
 import { applyEmailPatch, emailLogo, requestMacroValues, sendEmail, sendRequestEmail, toPublicEmail } from './server/email.ts';
+import { accountName, followServerName, setCustomName } from './server/userName.ts';
 import { canRequest, mergePermissions, mergeQuota, publicUser, quotaRemaining } from './server/quota.ts';
 import { buildGuide } from './server/guide.ts';
 import { buildUpcoming } from './server/upcoming.ts';
@@ -76,6 +77,7 @@ import {
 import { discoverTitles, getDetails, isTmdbReady, parseImdbId, searchTitles, seasonalThemeFor, streamingProviders } from './server/tmdb.ts';
 import { findGenre, findList } from './src/utils/discoverFilters.ts';
 import { isTraktReady, traktTvdbId } from './server/trakt.ts';
+import { imdbRating } from './server/omdb.ts';
 import {
   MediaServerError,
   deviceId,
@@ -86,13 +88,14 @@ import {
   signOut,
   type MediaServerSignIn,
 } from './server/jellyfin.ts';
+import { cleanPublicUrl, mediaLinks, type TitleRef } from './server/mediaLinks.ts';
 import { isJellyfinLike, isMediaServerType, mediaServerName } from './src/utils/mediaServer.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 /** Address to listen on. 127.0.0.1 keeps the port closed to the network, e.g. behind a reverse proxy. */
 const HOST = process.env.HOST || '0.0.0.0';
 const IS_PROD = process.env.NODE_ENV === 'production';
-const SERVICES: ServiceKey[] = ['plex', 'jellyfin', 'emby', 'tmdb', 'trakt', ...ARR_SERVICES];
+const SERVICES: ServiceKey[] = ['plex', 'jellyfin', 'emby', 'tmdb', 'trakt', 'omdb', ...ARR_SERVICES];
 const THEMES: SeasonalTheme[] = ['christmas', 'easter', 'halloween', 'valentine', 'summer'];
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -186,6 +189,31 @@ function comingToServer(index: LibraryIndex, type: MediaType, tmdbId: number) {
 function activeRequestFor(db: StoredDatabase, type: MediaType, tmdbId: number): MediaRequest | undefined {
   return db.requests.find(
     (r) => r.mediaType === type && r.tmdbId === tmdbId && r.status !== 'declined' && r.status !== 'failed' && r.status !== 'removed'
+  );
+}
+
+/**
+ * An active wish in the same quality that a new one for these seasons would repeat. Movies: any active wish for the
+ * title. Series: one that asks for any of the seasons, or where either asks for every season (no list).
+ */
+function overlappingWish(
+  db: StoredDatabase,
+  type: MediaType,
+  tmdbId: number,
+  is4k: boolean,
+  seasons: number[],
+  exceptId?: string
+): MediaRequest | undefined {
+  return db.requests.find(
+    (r) =>
+      r.id !== exceptId &&
+      r.mediaType === type &&
+      r.tmdbId === tmdbId &&
+      r.is4k === is4k &&
+      r.status !== 'declined' &&
+      r.status !== 'failed' &&
+      r.status !== 'removed' &&
+      (type === 'movie' || !seasons.length || !r.requestedSeasons?.length || seasons.some((n) => r.requestedSeasons!.includes(n)))
   );
 }
 
@@ -340,7 +368,7 @@ async function startServer() {
     // Users imported from Seerr before they ever signed in may lack the server id; they are matched by name.
     let user =
       db.users.find((u) => u.serverUserId === account.serverUserId) ||
-      db.users.find((u) => !u.serverUserId && u.username.toLowerCase() === account.username.toLowerCase());
+      db.users.find((u) => !u.serverUserId && accountName(u).toLowerCase() === account.username.toLowerCase());
     if (user && !user.hasServerAccess && !isOwner) {
       appendLog(db, 'warn', 'auth', `Denied sign-in for ${account.username}: the admin has turned off their access.`);
       saveStore(db);
@@ -353,6 +381,7 @@ async function startServer() {
         id: `usr-${Date.now()}`,
         serverUserId: account.serverUserId,
         username: account.username,
+        serverUsername: account.username,
         email: account.email,
         avatarInitials: account.username.slice(0, 2).toUpperCase(),
         role: isAdminUser ? 'admin' : 'user',
@@ -369,6 +398,7 @@ async function startServer() {
       db.users.push(user);
     } else {
       user.serverUserId = account.serverUserId;
+      followServerName(db, user, account.username);
       if (account.email && !user.email) user.email = account.email;
       if (isOwner) {
         user.role = 'admin';
@@ -831,6 +861,8 @@ async function startServer() {
     try {
       const [details, index] = await Promise.all([getDetails(db, type, tmdbId, langParam(req, db)), getLibraryIndex(db)]);
       const { numberOfSeasons: _n, originalLanguage: _l, adult: _a, ...rest } = details;
+      // Looked up alongside the rest; never fails, and is left out when OMDb is slow.
+      const rating = imdbRating(db, details.imdbId);
       const tvdbId = details.tvdbId ?? (type === 'series' ? await traktTvdbId(db, tmdbId) : undefined);
       const existing = activeRequestFor(db, type, tmdbId);
       const body: TitleDetails = {
@@ -858,10 +890,27 @@ async function startServer() {
           '4k': [...new Set(active.filter((r) => r.is4k).flatMap((r) => r.requestedSeasons || []))],
         };
       }
+      body.imdbRating = await rating;
       res.json(body);
     } catch (err) {
       res.status(502).json({ error: err instanceof Error ? err.message : msg(req, db, 'detailsFailed') });
     }
+  });
+
+  /** Where the titles are on the media server, for those that are there (see mediaLinks.ts). */
+  app.post('/api/media/links', async (req, res) => {
+    const db = loadStore();
+    if (!getEffectiveUser(req, db)) {
+      res.status(401).json({ error: msg(req, db, 'signInRequired') });
+      return;
+    }
+    const { titles } = (req.body || {}) as { titles?: unknown };
+    const wanted = (Array.isArray(titles) ? titles : []).slice(0, 5000).flatMap((entry): TitleRef[] => {
+      const { type, tmdbId, tvdbId } = (entry || {}) as { type?: unknown; tmdbId?: unknown; tvdbId?: unknown };
+      if ((type !== 'movie' && type !== 'series') || !Number(tmdbId)) return [];
+      return [{ type, tmdbId: Number(tmdbId), tvdbId: Number(tvdbId) || undefined }];
+    });
+    res.json({ links: await mediaLinks(db, wanted) });
   });
 
   // --- Requests ---
@@ -877,6 +926,8 @@ async function startServer() {
     res.json({
       requests: isAdmin ? db.requests : db.requests.filter((r) => r.userId === user.id),
       notifications: db.notifications.filter((n) => n.userId === user.id || isAdmin),
+      // So an open page notices that the role was given or taken away.
+      role: user.role,
     });
   });
 
@@ -921,24 +972,9 @@ async function startServer() {
       res.status(429).json({ error: msg(req, db, mediaType === 'movie' ? 'movieQuotaUsed' : 'seriesQuotaUsed') });
       return;
     }
-    const activeSameTitle = db.requests.filter(
-      (r) =>
-        r.mediaType === mediaType &&
-        r.tmdbId === Number(tmdbId) &&
-        r.is4k === wants4k &&
-        r.status !== 'declined' &&
-        r.status !== 'failed' &&
-        r.status !== 'removed'
-    );
     // Movies: one active wish. Series: a new wish is fine as long as it asks for other seasons.
     const requestedNow = (seasons || []).filter((n) => Number.isInteger(n) && n > 0);
-    const duplicate = activeSameTitle.find(
-      (r) =>
-        mediaType === 'movie' ||
-        !requestedNow.length ||
-        !r.requestedSeasons?.length ||
-        requestedNow.some((n) => r.requestedSeasons!.includes(n))
-    );
+    const duplicate = overlappingWish(db, mediaType, Number(tmdbId), wants4k, requestedNow);
     if (duplicate) {
       res.status(409).json({ error: msg(req, db, mediaType === 'series' ? 'duplicateSeasons' : 'duplicateTitle') });
       return;
@@ -1046,6 +1082,8 @@ async function startServer() {
       url?: string;
       apiKey?: string;
       serverName?: string;
+      /** Jellyfin and Emby: the address users open the server on, when it is not the one Guiderr uses. */
+      publicUrl?: string;
       machineIdentifier?: string;
       clientId?: string;
       qualityProfileId?: number | null;
@@ -1063,11 +1101,26 @@ async function startServer() {
       };
     };
 
+    // Checked before anything is changed, so a mistake here does not save half of the form.
+    const publicUrls: Partial<Record<JellyfinLikeType, string>> = {};
+    for (const svc of ['jellyfin', 'emby'] as const) {
+      const typed = body[svc]?.publicUrl;
+      if (typeof typed !== 'string') continue;
+      const clean = cleanPublicUrl(typed);
+      if (clean === null) {
+        res.status(400).json({ error: msg(req, db, 'invalidUserAddress', { url: typed }) });
+        return;
+      }
+      publicUrls[svc] = clean;
+    }
+
     for (const svc of SERVICES) {
       const incoming = body[svc];
       if (!incoming) continue;
       const target = db.integrations[svc];
+      if (isJellyfinLike(svc) && publicUrls[svc] !== undefined) target.extra.publicUrl = publicUrls[svc];
       if (typeof incoming.enabled === 'boolean') target.enabled = incoming.enabled;
+      const oldUrl = target.url;
       if (typeof incoming.url === 'string') target.url = incoming.url.trim();
       if (typeof incoming.apiKey === 'string' && incoming.apiKey.trim() !== '') {
         target.secretEncrypted = encryptSecret(incoming.apiKey.trim());
@@ -1088,9 +1141,14 @@ async function startServer() {
         }
       }
       if ((ARR_SERVICES as string[]).includes(svc)) {
+        const before = `${target.extra.qualityProfileId || ''} ${oldUrl}`;
         if (incoming.qualityProfileId === null) delete target.extra.qualityProfileId;
         else if (typeof incoming.qualityProfileId === 'number') target.extra.qualityProfileId = incoming.qualityProfileId;
         if (typeof incoming.rootFolder === 'string') target.extra.rootFolder = incoming.rootFolder.trim();
+        // A new default should be used, and on another server the ids mean other profiles.
+        if (before !== `${target.extra.qualityProfileId || ''} ${target.url}`) {
+          for (const u of db.users) delete u.lastProfiles?.[svc as ArrServiceKey];
+        }
       }
     }
 
@@ -1170,7 +1228,8 @@ async function startServer() {
 
   app.post('/api/admin/arr/:service/options', async (req, res) => {
     const stored = loadStore();
-    if (!requireAdmin(req, res, stored)) return;
+    const admin = requireAdmin(req, res, stored);
+    if (!admin) return;
     const service = req.params.service as ArrServiceKey;
     if (!ARR_SERVICES.includes(service)) {
       res.status(400).json({ error: msg(req, stored, 'invalidService') });
@@ -1185,6 +1244,7 @@ async function startServer() {
     const { type, tmdbId, tvdbId } = (req.body || {}) as { type?: string; tmdbId?: number; tvdbId?: number };
     try {
       const options = await getArrOptions(db, service);
+      options.lastProfileId = options.qualityProfiles.find((p) => p.id === admin.lastProfiles?.[service])?.id;
       if (type === 'movie' || type === 'series') {
         const found = await existingTitle(db, service, type, Number(tmdbId) || undefined, Number(tvdbId) || undefined).catch(() => null);
         if (found) options.existing = { ...found, upgradeProfileId: upgradeProfile(options, found.qualityProfileId) };
@@ -1270,7 +1330,7 @@ async function startServer() {
     const { db: testDb, unsaved } = withFormValues(db, service, req.body);
     const result = await testServiceConnection(service, testDb);
     const logSource =
-      isMediaServerType(service) || service === 'tmdb' || service === 'trakt'
+      isMediaServerType(service) || service === 'tmdb' || service === 'trakt' || service === 'omdb'
         ? service
         : service.startsWith('sonarr')
           ? 'sonarr'
@@ -1513,14 +1573,17 @@ async function startServer() {
 
   app.post('/api/admin/requests/:id/status', async (req, res) => {
     const db = loadStore();
-    if (!requireAdmin(req, res, db)) return;
-    const { status, rootFolder, qualityProfileId, tags, seasons, reason } = req.body as {
+    const admin = requireAdmin(req, res, db);
+    if (!admin) return;
+    const { status, rootFolder, qualityProfileId, tags, seasons, reason, standardInstead } = req.body as {
       status?: RequestStatus;
       reason?: unknown;
       rootFolder?: string;
       qualityProfileId?: number;
       tags?: unknown;
       seasons?: unknown;
+      /** A 4K wish approved in standard quality: declined in 4K, sent to the regular Sonarr/Radarr. */
+      standardInstead?: unknown;
     };
     // Folder, quality and tags picked in the approve dialog (otherwise the admin panel defaults are used).
     const choice = {
@@ -1538,9 +1601,15 @@ async function startServer() {
       return;
     }
 
+    const toStandard = status === 'approved' && standardInstead === true;
+    if (toStandard && !reqRecord.is4k) {
+      res.status(400).json({ error: msg(req, db, 'notA4kWish') });
+      return;
+    }
+
     const nowIso = new Date().toISOString();
     const targetUser = db.users.find((u) => u.id === reqRecord.userId);
-    const service = serviceFor(reqRecord.mediaType === 'movie' ? 'radarr' : 'sonarr', reqRecord.is4k);
+    const service = serviceFor(reqRecord.mediaType === 'movie' ? 'radarr' : 'sonarr', reqRecord.is4k && !toStandard);
 
     if (status === 'approved') {
       if (!isEndpointReady(db.integrations[service])) {
@@ -1548,28 +1617,54 @@ async function startServer() {
         return;
       }
       // Series: the admin may add seasons that were not wished for, or leave some out.
+      let chosen: number[] | undefined;
       if (reqRecord.mediaType === 'series' && Array.isArray(seasons)) {
-        const chosen = [...new Set(seasons.map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+        chosen = [...new Set(seasons.map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
         if (!chosen.length) {
           res.status(400).json({ error: msg(req, db, 'chooseSeason') });
           return;
         }
-        reqRecord.requestedSeasons = chosen;
       }
+      // In standard quality the wish must not repeat one that is there already. Checked before the wish is changed:
+      // the store is shared in memory.
+      if (toStandard && overlappingWish(db, reqRecord.mediaType, reqRecord.tmdbId, false, chosen || reqRecord.requestedSeasons || [], reqRecord.id)) {
+        res.status(409).json({ error: msg(req, db, 'standardWishExists') });
+        return;
+      }
+      if (chosen) reqRecord.requestedSeasons = chosen;
       try {
+        // Whether the title is in this Sonarr/Radarr already. The profile is remembered for the next wish, but not from
+        // a title that was there: that one starts on its own profile. That is only a help, so a failed lookup does not
+        // stop the approval; in standard quality instead of 4K it also decides whether a regret may delete the title.
+        const before = await existingTitle(db, service, reqRecord.mediaType, reqRecord.tmdbId, reqRecord.tvdbId).catch((err) => {
+          if (toStandard) throw err;
+          return null;
+        });
+        const isNew = choice.qualityProfileId !== undefined && !before;
         // Kept from an earlier try that failed halfway, when the title may have got its 4K profile already.
-        reqRecord.wasOnServer ||=
-          (await isUpgradeTo4k(db, service, reqRecord.mediaType, reqRecord.tmdbId, reqRecord.tvdbId)) || undefined;
+        if (!toStandard) {
+          reqRecord.wasOnServer ||=
+            (await isUpgradeTo4k(db, service, reqRecord.mediaType, reqRecord.tmdbId, reqRecord.tvdbId)) || undefined;
+        }
         reqRecord.arrId =
           reqRecord.mediaType === 'movie'
             ? await addMovie(db, service, reqRecord.tmdbId, choice)
             : await addSeries(db, service, reqRecord.tvdbId!, reqRecord.requestedSeasons || [], choice);
+        if (isNew) admin.lastProfiles = { ...admin.lastProfiles, [service]: choice.qualityProfileId };
+        if (toStandard) {
+          // From now on a wish in standard quality. A title that was there before is kept if the wish is regretted.
+          const text = typeof reason === 'string' ? reason.trim().slice(0, MAX_DECLINE_REASON) : '';
+          reqRecord.is4k = false;
+          reqRecord.declined4k = { reason: text || undefined, at: nowIso };
+          reqRecord.wasOnServer = before ? true : undefined;
+        }
         reqRecord.status = 'approved';
         reqRecord.approvedAt = nowIso;
         reqRecord.statusMessage = undefined;
         reqRecord.declineReason = undefined;
-        createNotificationForRequestEvent(db, reqRecord, targetUser, 'request_approved');
-        void sendRequestEmail(db, 'request_approved', reqRecord);
+        const event = toStandard ? 'request_declined_4k' : 'request_approved';
+        createNotificationForRequestEvent(db, reqRecord, targetUser, event);
+        void sendRequestEmail(db, event, reqRecord);
         appendLog(db, 'info', reqRecord.mediaType === 'movie' ? 'radarr' : 'sonarr', sysMsg(db, 'logArrAdded', { title: reqRecord.mediaTitle, service }));
         clearCache('arr:');
         clearCache('guide:');
@@ -1603,14 +1698,20 @@ async function startServer() {
 
   app.patch('/api/admin/users/:id', (req, res) => {
     const db = loadStore();
-    if (!requireAdmin(req, res, db)) return;
+    const admin = requireAdmin(req, res, db);
+    if (!admin) return;
     const target = db.users.find((u) => u.id === req.params.id);
     if (!target) {
       res.status(404).json({ error: msg(req, db, 'userNotFound') });
       return;
     }
     const body = req.body as Partial<UserAccount>;
-    if (body.role === 'admin' || body.role === 'user') target.role = body.role;
+    // Being an administrator in Guiderr has nothing to do with the rights on the media server. The owner always is one,
+    // so there is always somebody who can give the role back.
+    if ((body.role === 'admin' || body.role === 'user') && body.role !== target.role && target.serverUserId !== db.ownerUserId) {
+      target.role = body.role;
+      appendLog(db, 'info', 'auth', sysMsg(db, target.role === 'admin' ? 'logMadeAdmin' : 'logNoLongerAdmin', { admin: admin.username, user: target.username }));
+    }
     // The owner can not be shut out; anyone else is signed out at once.
     if (typeof body.hasServerAccess === 'boolean' && target.serverUserId !== db.ownerUserId) {
       target.hasServerAccess = body.hasServerAccess;
@@ -1627,6 +1728,8 @@ async function startServer() {
       }
       target.email = email;
     }
+    // Only the name shown in Guiderr; the user still signs in with their account on the media server.
+    if (typeof body.username === 'string') setCustomName(db, target, body.username);
     if (body.movieQuota) target.movieQuota = mergeQuota(target.movieQuota, body.movieQuota);
     if (body.tvQuota) target.tvQuota = mergeQuota(target.tvQuota, body.tvQuota);
     if (body.permissions) target.permissions = mergePermissions(target.permissions, body.permissions);
@@ -1767,7 +1870,8 @@ async function startServer() {
         const sample = db.requests.find((r) => r.id === requestId);
         let values: Record<string, string>;
         if (sample) {
-          values = await requestMacroValues(db, sample);
+          const tpl = effective.templates[event];
+          values = await requestMacroValues(db, sample, `${tpl.subject}\n${tpl.body}`);
           coverUrl = values.poster_url || null;
         } else {
           // Example values; the cover is borrowed from the newest wish that has a poster, if any.
@@ -1831,6 +1935,7 @@ async function startServer() {
     clearCache('arr:');
     clearCache('guide:');
     clearCache('upcoming:');
+    clearCache('media:');
 
     const matches = db.requests.filter((r) => {
       if (r.status === 'declined' || r.status === 'available' || r.status === 'removed') return false;
