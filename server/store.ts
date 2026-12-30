@@ -100,7 +100,7 @@ export interface StoredDatabase {
   lastRunVersion?: string;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+export const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
 export const DEFAULT_SETTINGS: SystemSettings = {

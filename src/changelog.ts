@@ -25,6 +25,60 @@ export interface ChangelogEntry extends ChangelogSection {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.3.0',
+    date: '2026-12-30',
+    items: {
+      no: [
+        '**Asiatiske titler:** Under **Legg til ønske** velger du om listene skal ta med eller utelukke asiatiske titler. *Utelukk* beholder dem som også er godt kjent i Vesten. Hver bruker velger første gang, og valget huskes i nettleseren.',
+        '**IMDb på omslagene:** Med en OMDb-nøkkel under **Admin → Integrasjoner** viser omslagene under **Legg til ønske** karakteren fra IMDb sammen med den fra TMDB. Karakterene lagres, så dagsgrensen for en gratis nøkkel holder lenger.',
+      ],
+      sv: [
+        '**Asiatiska titlar:** Under **Lägg till önskemål** väljer du om listorna ska ta med eller utesluta asiatiska titlar. *Uteslut* behåller dem som också är välkända i väst. Varje användare väljer första gången, och valet sparas i webbläsaren.',
+        '**IMDb på omslagen:** Med en OMDb-nyckel under **Admin → Integrationer** visar omslagen under **Lägg till önskemål** betyget från IMDb tillsammans med det från TMDB. Betygen sparas, så att dagsgränsen för en gratis nyckel räcker längre.',
+      ],
+      da: [
+        '**Asiatiske titler:** Under **Tilføj ønske** vælger du, om listerne skal medtage eller udelukke asiatiske titler. *Udeluk* beholder dem, der også er velkendte i Vesten. Hver bruger vælger første gang, og valget huskes i browseren.',
+        '**IMDb på plakaterne:** Med en OMDb-nøgle under **Admin → Integrationer** viser plakaterne under **Tilføj ønske** karakteren fra IMDb sammen med den fra TMDB. Karaktererne gemmes, så dagsgrænsen for en gratis nøgle rækker længere.',
+      ],
+      fi: [
+        '**Aasialaiset nimikkeet:** Kohdassa **Lisää toive** valitset, näytetäänkö vai piilotetaanko listoilla aasialaiset nimikkeet. *Piilota* säilyttää ne, jotka tunnetaan hyvin myös lännessä. Jokainen käyttäjä valitsee ensimmäisellä kerralla, ja valinta muistetaan selaimessa.',
+        '**IMDb julisteissa:** Kun OMDb-avain on lisätty kohdassa **Admin → Integraatiot**, **Lisää toive** -sivun julisteet näyttävät IMDb-arvosanan TMDB:n arvosanan kanssa. Arvosanat tallennetaan, joten ilmaisen avaimen päiväraja riittää pidempään.',
+      ],
+      en: [
+        '**Asian titles:** Under **Add a wish** you choose whether the lists include or exclude Asian titles. *Exclude* keeps those that are also well known in the West. Each user chooses the first time, and the choice is remembered in the browser.',
+        '**IMDb on the posters:** With an OMDb key under **Admin → Integrations**, the posters under **Add a wish** show the rating from IMDb together with the one from TMDB. The ratings are saved, so the daily limit of a free key goes further.',
+      ],
+      de: [
+        '**Asiatische Titel:** Unter **Wunsch hinzufügen** wählst du, ob die Listen asiatische Titel einbeziehen oder ausschließen. *Ausschließen* behält die, die auch im Westen bekannt sind. Jeder Benutzer wählt beim ersten Mal, und die Auswahl wird im Browser gespeichert.',
+        '**IMDb auf den Postern:** Mit einem OMDb-Schlüssel unter **Admin → Integrationen** zeigen die Poster unter **Wunsch hinzufügen** die Bewertung von IMDb zusammen mit der von TMDB. Die Bewertungen werden gespeichert, damit das Tageslimit eines kostenlosen Schlüssels länger reicht.',
+      ],
+      fr: [
+        '**Titres asiatiques :** Sous **Ajouter un souhait**, vous choisissez si les listes incluent ou excluent les titres asiatiques. *Exclure* garde ceux qui sont aussi bien connus en Occident. Chaque utilisateur choisit la première fois, et le choix est mémorisé dans le navigateur.',
+        '**IMDb sur les affiches :** Avec une clé OMDb sous **Admin → Intégrations**, les affiches sous **Ajouter un souhait** montrent la note d’IMDb avec celle de TMDB. Les notes sont enregistrées, pour que la limite quotidienne d’une clé gratuite dure plus longtemps.',
+      ],
+      es: [
+        '**Títulos asiáticos:** En **Añadir solicitud** eliges si las listas incluyen o excluyen los títulos asiáticos. *Excluir* conserva los que también son muy conocidos en Occidente. Cada usuario elige la primera vez, y la elección se recuerda en el navegador.',
+        '**IMDb en los carteles:** Con una clave de OMDb en **Admin → Integraciones**, los carteles de **Añadir solicitud** muestran la nota de IMDb junto a la de TMDB. Las notas se guardan, para que el límite diario de una clave gratuita dure más.',
+      ],
+      it: [
+        '**Titoli asiatici:** In **Aggiungi richiesta** scegli se le liste includono o escludono i titoli asiatici. *Escludi* mantiene quelli ben noti anche in Occidente. Ogni utente sceglie la prima volta, e la scelta viene ricordata nel browser.',
+        '**IMDb sulle locandine:** Con una chiave OMDb in **Admin → Integrazioni**, le locandine in **Aggiungi richiesta** mostrano il voto di IMDb insieme a quello di TMDB. I voti vengono salvati, così il limite giornaliero di una chiave gratuita dura di più.',
+      ],
+      pt: [
+        '**Títulos asiáticos:** Em **Fazer pedido** você escolhe se as listas incluem ou excluem títulos asiáticos. *Excluir* mantém os que também são bem conhecidos no Ocidente. Cada usuário escolhe na primeira vez, e a escolha fica salva no navegador.',
+        '**IMDb nos pôsteres:** Com uma chave do OMDb em **Admin → Integrações**, os pôsteres em **Fazer pedido** mostram a nota do IMDb junto com a do TMDB. As notas ficam salvas, para que o limite diário de uma chave gratuita renda mais.',
+      ],
+      nl: [
+        '**Aziatische titels:** Onder **Wens toevoegen** kies je of de lijsten Aziatische titels tonen of uitsluiten. *Uitsluiten* behoudt titels die ook in het Westen bekend zijn. Elke gebruiker kiest de eerste keer, en de keuze wordt in de browser onthouden.',
+        '**IMDb op de posters:** Met een OMDb-sleutel onder **Admin → Integraties** tonen de posters onder **Wens toevoegen** het cijfer van IMDb samen met dat van TMDB. De cijfers worden bewaard, zodat de daglimiet van een gratis sleutel langer meegaat.',
+      ],
+      pl: [
+        '**Tytuły azjatyckie:** W sekcji **Dodaj prośbę** wybierasz, czy listy mają uwzględniać, czy wykluczać tytuły azjatyckie. *Wyklucz* zachowuje te, które są dobrze znane także na Zachodzie. Każdy użytkownik wybiera za pierwszym razem, a wybór jest zapamiętywany w przeglądarce.',
+        '**IMDb na plakatach:** Z kluczem OMDb w **Admin → Integracje** plakaty w sekcji **Dodaj prośbę** pokazują ocenę z IMDb razem z oceną z TMDB. Oceny są zapisywane, dzięki czemu dzienny limit darmowego klucza wystarcza na dłużej.',
+      ],
+    },
+  },
+  {
     version: '2.2.0',
     date: '2026-12-28',
     items: {

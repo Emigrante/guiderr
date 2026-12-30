@@ -99,6 +99,7 @@ export default function App() {
   const [capabilities, setCapabilities] = useState<BootstrapPayload['capabilities']>({
     tmdb: false,
     trakt: false,
+    omdb: false,
     sonarr: false,
     radarr: false,
     sonarr4k: false,
@@ -635,6 +636,7 @@ export default function App() {
             onSelectTitle={(type, tmdbId) => setSelectedTitle({ type, tmdbId })}
             refreshToken={discoverRefresh}
             traktEnabled={capabilities.trakt}
+            imdbEnabled={capabilities.omdb}
           />
         ) : activeView === 'requests' || (activeView === 'userRequests' && isAdmin) ? (
           <RequestsView

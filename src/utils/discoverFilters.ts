@@ -122,6 +122,9 @@ export function localLanguages(lang: string): string[] {
   }
 }
 
+/** Crunchyroll's TMDB id. Its titles are nearly all Asian, so the choice to exclude those does not apply to it. */
+export const CRUNCHYROLL = 283;
+
 /** A streaming service in the user's country, as offered by TMDB (data from JustWatch). */
 export interface StreamingProvider {
   id: number;

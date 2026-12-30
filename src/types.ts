@@ -337,6 +337,8 @@ export interface BootstrapPayload {
     tmdb: boolean;
     /** Trakt lists (most watched / most collected) on "Add a wish". */
     trakt: boolean;
+    /** IMDb ratings, from OMDb. */
+    omdb: boolean;
     sonarr: boolean;
     radarr: boolean;
     sonarr4k: boolean;

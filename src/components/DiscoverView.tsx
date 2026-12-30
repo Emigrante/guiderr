@@ -3,6 +3,7 @@ import { Egg, Gift, Ghost, Heart, Loader2, Search, Star, Sun, X } from 'lucide-r
 import type { DiscoverItem, DiscoverResponse, LanguageCode, MediaType, SeasonalTheme } from '../types';
 import { fill, type TranslationDict } from '../i18n/translations';
 import { POSTER_PLACEHOLDER, resolvePosterSrc } from '../utils/mediaArtwork';
+import { useImdbRatings } from './ImdbLink';
 import { SupportCard } from './SupportCard';
 import { DISCOVER_TEXTS } from '../i18n/discover';
 import { textLanguage } from '../i18n/languages';
@@ -11,6 +12,7 @@ import {
   DISCOVER_LISTS,
   findGenre,
   findList,
+  CRUNCHYROLL,
   genreKinds,
   type DiscoverGenre,
   type DiscoverList,
@@ -27,9 +29,19 @@ interface DiscoverViewProps {
   refreshToken: number;
   /** Trakt is set up: show its "Most watched" and "Most downloaded" lists. */
   traktEnabled: boolean;
+  /** OMDb is set up: show IMDb ratings on the posters. */
+  imdbEnabled: boolean;
 }
 
 type TypeFilter = MediaType | 'all';
+
+/** Whether Asian titles are included in the lists. Must be chosen once; remembered in the browser. */
+type AsianChoice = 'include' | 'exclude';
+const ASIAN_STORAGE_KEY = 'guiderr_asian_titles';
+const savedAsianChoice = (): AsianChoice | null => {
+  const saved = localStorage.getItem(ASIAN_STORAGE_KEY);
+  return saved === 'include' || saved === 'exclude' ? saved : null;
+};
 
 const kindsFor = (type: TypeFilter): TmdbKind[] => (type === 'all' ? ['movie', 'tv'] : type === 'movie' ? ['movie'] : ['tv']);
 const listFits = (id: DiscoverList, type: TypeFilter, provider: number | null, traktEnabled: boolean) => {
@@ -43,6 +55,9 @@ const genreFits = (id: DiscoverGenre, type: TypeFilter) => {
   const genre = findGenre(id);
   return Boolean(genre && genreKinds(genre).some((k) => kindsFor(type).includes(k)));
 };
+
+const RATING_BADGE =
+  'inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-white tabular-nums';
 
 const THEMES: Array<{ id: SeasonalTheme; Icon: React.FC<{ className?: string }> }> = [
   { id: 'christmas', Icon: Gift },
@@ -69,6 +84,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   onSelectTitle,
   refreshToken,
   traktEnabled,
+  imdbEnabled,
 }) => {
   // Defaults: movies and series together, and no theme until the user picks one.
   const [type, setType] = useState<TypeFilter>('all');
@@ -79,6 +95,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [list, setList] = useState<DiscoverList>('trending');
   const [genre, setGenre] = useState<DiscoverGenre | null>(null);
   const [provider, setProvider] = useState<number | null>(null);
+  const [asian, setAsian] = useState<AsianChoice | null>(savedAsianChoice);
   const [providers, setProviders] = useState<StreamingProvider[]>([]);
   const dt = DISCOVER_TEXTS[textLanguage(language)];
   const [queryInput, setQueryInput] = useState('');
@@ -89,8 +106,11 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [configured, setConfigured] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const imdbRating = useImdbRatings(items, imdbEnabled, language, requestHeaders);
   const requestSeq = useRef(0);
   const themeParam = theme || 'general';
+  // The lists wait for the choice; a search shows everything and does not.
+  const mustChoose = asian === null && query === '';
 
   // Debounce the search box.
   useEffect(() => {
@@ -112,6 +132,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
         ...(genre ? { genre } : {}),
         ...(provider ? { provider: String(provider) } : {}),
         ...(nordic ? { nordic: '1' } : {}),
+        ...(asian === 'include' ? { asian: '1' } : {}),
         ...(query ? { q: query } : {}),
       });
       const res = await fetch(`/api/discover?${params.toString()}`, { headers: requestHeaders() });
@@ -134,9 +155,16 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   };
 
   useEffect(() => {
+    if (mustChoose) {
+      requestSeq.current++; // drop an answer still on its way
+      setItems([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     void fetchPage(1, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language, type, themeParam, nordic, list, genre, provider, query, refreshToken]);
+  }, [language, type, themeParam, nordic, list, genre, provider, asian, query, refreshToken]);
 
   // Streaming services in the user's country (depends on the language, which decides the country).
   useEffect(() => {
@@ -176,6 +204,11 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     if (turnOn && (findList(list)?.cinema || findList(list)?.trakt)) setList('trending');
   };
 
+  const selectAsian = (next: AsianChoice) => {
+    localStorage.setItem(ASIAN_STORAGE_KEY, next);
+    setAsian(next);
+  };
+
   const traktList = Boolean(findList(list)?.trakt);
 
   /** Clicking a theme turns it on; clicking it again turns it off (back to popular titles). */
@@ -211,7 +244,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   );
 
   const providerName = providers.find((p) => p.id === provider)?.name;
-  const filterHint = [dt.lists[list].hint, providerName ? fill(dt.providerHint, { provider: providerName }) : '']
+  // These show every title whatever the choice (see isKnownInTheWest on the server).
+  const showsAllAsian = list === 'now_playing' || Boolean(findGenre(genre)?.originalLanguage) || provider === CRUNCHYROLL;
+  const filterHint = [dt.lists[list].hint, providerName ? fill(dt.providerHint, { provider: providerName }) : '', asian === 'exclude' && !showsAllAsian ? dt.asian.excludeHint : '']
     .filter(Boolean)
     .join(' ');
 
@@ -256,7 +291,28 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">{t.discoverTitle}</h1>
           <p className="mt-1.5 text-sm text-slate-400">{t.discoverSubtitle}</p>
         </div>
-        <div className="relative w-full lg:max-w-sm">
+        <div
+          role="group"
+          aria-label={dt.asian.label}
+          className={`flex shrink-0 flex-col self-start rounded-lg border bg-[#131924] p-1 sm:flex-row lg:self-auto ${
+            asian ? 'border-white/[0.08]' : 'border-[var(--brand-primary)]'
+          }`}
+        >
+          {(['include', 'exclude'] as const).map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              aria-pressed={asian === choice}
+              onClick={() => selectAsian(choice)}
+              className={`rounded-md px-3.5 py-1.5 text-left text-xs font-medium cursor-pointer ${
+                asian === choice ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {dt.asian[choice]}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full lg:max-w-xs">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
@@ -351,7 +407,11 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200">{error}</div>
           )}
 
-          {items.length === 0 && loading ? (
+          {mustChoose ? (
+            <div className="rounded-xl border border-white/[0.08] bg-[#131924] px-5 py-10 text-center text-sm text-slate-300">
+              {dt.asian.choose}
+            </div>
+          ) : items.length === 0 && loading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="aspect-[2/3] rounded-xl border border-white/[0.06] bg-[#131924] animate-pulse" />
@@ -389,12 +449,24 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         {t.requestedBadge}
                       </span>
                     )}
-                    {item.rating ? (
-                      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-white tabular-nums">
-                        <Star className="h-3 w-3 text-amber-300" />
-                        {item.rating.toFixed(1)}
-                      </span>
-                    ) : null}
+                    <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+                      {item.rating ? (
+                        <span title="TMDB" className={RATING_BADGE}>
+                          {imdbEnabled ? (
+                            <span className="font-sans font-semibold text-sky-300">TMDB</span>
+                          ) : (
+                            <Star className="h-3 w-3 text-amber-300" />
+                          )}
+                          {item.rating.toFixed(1)}
+                        </span>
+                      ) : null}
+                      {imdbRating(item) ? (
+                        <span title="IMDb" className={RATING_BADGE}>
+                          <span className="font-sans font-semibold text-amber-300">IMDb</span>
+                          {imdbRating(item)?.toFixed(1)}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="px-0.5">
                     <p className="text-sm font-semibold text-white leading-snug line-clamp-2">{item.title}</p>

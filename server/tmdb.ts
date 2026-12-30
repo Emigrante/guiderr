@@ -4,6 +4,7 @@ import { HttpError, cached, fetchWithTimeout, mapLimit } from './http.ts';
 import { isEndpointReady, type StoredDatabase } from './store.ts';
 import { trSystem } from './i18n.ts';
 import {
+  CRUNCHYROLL,
   findGenre,
   findList,
   genreKinds,
@@ -211,6 +212,7 @@ interface TmdbDetails {
   runtime?: number;
   episode_run_time?: number[];
   vote_average?: number;
+  vote_count?: number;
   status?: string;
   number_of_seasons?: number;
   seasons?: Array<{ season_number: number; episode_count: number; name?: string; air_date?: string }>;
@@ -222,6 +224,7 @@ interface TmdbDetails {
 export type LocalizedDetails = Omit<TitleDetails, 'onServer' | 'existingRequest' | 'serverSeasons' | 'requestedSeasons' | 'imdbRating'> & {
   numberOfSeasons?: number;
   originalLanguage?: string;
+  voteCount?: number;
   adult?: boolean;
 };
 
@@ -261,6 +264,7 @@ export function getDetails(db: StoredDatabase, type: MediaType, tmdbId: number, 
       status: d.status,
       numberOfSeasons: d.number_of_seasons,
       originalLanguage: d.original_language,
+      voteCount: d.vote_count,
       adult: d.adult,
       seasons: d.seasons
         ?.filter((s) => s.season_number > 0)
@@ -317,6 +321,7 @@ interface TmdbListResult {
   poster_path?: string | null;
   backdrop_path?: string | null;
   vote_average?: number;
+  vote_count?: number;
   adult?: boolean;
 }
 
@@ -393,10 +398,47 @@ export interface DiscoverOptions {
   page: number;
   lang: LanguageCode;
   nordic?: boolean;
+  /** Include Asian titles that are popular mostly in Asia. */
+  asian?: boolean;
   list?: DiscoverList;
   genre?: DiscoverGenre | null;
   /** TMDB id of a streaming service: only titles included in its subscription in the user's country. */
   provider?: number | null;
+}
+
+/** Original languages (TMDB codes; "cn" is Cantonese) of East, South and Southeast Asia. */
+const ASIAN_LANGUAGES = new Set(
+  'ja ko zh cn th vi id ms tl km lo my mn hi ta te ml kn bn mr pa gu or as ur ne si'.split(' ')
+);
+
+/**
+ * Votes on TMDB an Asian title needs to be shown in a top list. The home market alone can put a title on top of
+ * the lists, but it hardly votes on TMDB, so many votes mean that the title is known in the West too.
+ */
+function asianVotesNeeded(kind: TmdbKind, o: DiscoverOptions, date: string | undefined): number {
+  const movie = kind === 'movie';
+  if (o.list === 'top_rated') {
+    // This list already asks for many votes from every title (see fetchList), so the bar must be above that.
+    return o.genre || o.provider ? (movie ? 2000 : 1000) : movie ? 5000 : 2500;
+  }
+  // New titles have not had the time to collect votes.
+  const ageDays = date ? (Date.now() - Date.parse(date)) / DAY : Infinity;
+  if (ageDays < 90) return movie ? 150 : 100;
+  if (ageDays < 365) return movie ? 400 : 250;
+  return movie ? 1000 : 500;
+}
+
+/** False for Asian titles that are popular mostly in Asia, unless the user has chosen to include them. */
+function isKnownInTheWest(
+  kind: TmdbKind,
+  o: DiscoverOptions,
+  title: { language?: string; votes?: number; date?: string }
+): boolean {
+  if (o.asian || !ASIAN_LANGUAGES.has(title.language || '')) return true;
+  // Asked for (anime, Crunchyroll), or shown in cinemas in the user's own country.
+  if (findGenre(o.genre)?.originalLanguage || o.list === 'now_playing') return true;
+  if (o.provider === CRUNCHYROLL) return true;
+  return (title.votes || 0) >= asianVotesNeeded(kind, o, title.date);
 }
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -523,7 +565,15 @@ interface KindPage {
 async function tmdbKind(db: StoredDatabase, kind: TmdbKind, opts: DiscoverOptions): Promise<KindPage> {
   const list = await fetchList(db, kind, opts);
   const type: MediaType = kind === 'movie' ? 'movie' : 'series';
-  const raw = list.results.filter((r) => !r.adult);
+  const raw = list.results.filter(
+    (r) =>
+      !r.adult &&
+      isKnownInTheWest(kind, opts, {
+        language: r.original_language,
+        votes: r.vote_count,
+        date: r.release_date || r.first_air_date,
+      })
+  );
   return { raw, items: raw.map((r) => toDiscoverItem(r, type, opts.lang)), totalPages: list.total_pages };
 }
 
@@ -537,7 +587,10 @@ async function traktKind(db: StoredDatabase, kind: TmdbKind, opts: DiscoverOptio
     languages: opts.nordic ? localLanguages(opts.lang).join(',') : genre?.originalLanguage,
   });
   const details = await detailsFor(db, ids.map((id) => ({ kind, id })), opts.lang);
-  return { raw: null, items: details.map(detailsToItem), totalPages };
+  const shown = details.filter((d) =>
+    isKnownInTheWest(kind, opts, { language: d.originalLanguage, votes: d.voteCount, date: d.releaseDate })
+  );
+  return { raw: null, items: shown.map(detailsToItem), totalPages };
 }
 
 /** Details of titles known by id, in the same order. Those that are no longer on TMDB are left out. */

@@ -1,11 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { decryptSecret } from './crypto.ts';
 import { HttpError, cached, fetchWithTimeout } from './http.ts';
-import { isEndpointReady, type StoredDatabase } from './store.ts';
+import { DATA_DIR, isEndpointReady, type StoredDatabase } from './store.ts';
 import { trSystem } from './i18n.ts';
 
 /**
  * OMDb (omdbapi.com): the IMDb rating of a title, shown next to TMDB's. Optional; needs a free API key, which
- * allows 1,000 lookups a day, so only titles someone opens are looked up and the answer is kept for a day.
+ * allows 1,000 lookups a day, so the answers are kept in a file and also last through a restart.
  */
 const OMDB_BASE = 'https://www.omdbapi.com/';
 const DAY = 24 * 60 * 60 * 1000;
@@ -52,16 +54,89 @@ export async function testOmdb(db: StoredDatabase): Promise<{ ok: boolean; messa
   }
 }
 
-/** The IMDb rating of a title. Undefined when OMDb is not set up, does not answer or has no rating for it. */
-export async function imdbRating(db: StoredDatabase, imdbId: string | undefined): Promise<number | undefined> {
+/** Ratings already looked up, by IMDb id. `rating` is null for titles without one; `at` is when it was looked up. */
+type SavedRatings = Record<string, { rating: number | null; at: number }>;
+
+const RATINGS_PATH = path.join(DATA_DIR, 'imdb-ratings.json');
+/** A rating shown on a poster may be this old. New titles soon get one, so "no rating" is asked again sooner. */
+const POSTER_AGE = 7 * DAY;
+/** Not looked at for this long: dropped from the file. */
+const FORGET_AGE = 60 * DAY;
+/** Lookups a day for posters. The rest of a free key's 1,000 is left for titles someone opens. */
+const POSTER_LOOKUPS = 800;
+/** Pause after OMDb has refused the key or the daily limit is used up. */
+const REFUSED_PAUSE = 30 * 60 * 1000;
+
+let saved: SavedRatings | null = null;
+let writeTimer: NodeJS.Timeout | null = null;
+let posterLookups = { day: '', count: 0 };
+let refused = { key: '', until: 0 };
+
+function savedRatings(): SavedRatings {
+  if (!saved) {
+    try {
+      saved = JSON.parse(fs.readFileSync(RATINGS_PATH, 'utf8')) as SavedRatings;
+    } catch {
+      saved = {}; // no file yet, or a damaged one: the ratings are looked up again
+    }
+  }
+  return saved;
+}
+
+/** Writes the file shortly after, so a page full of new ratings is written once. */
+function saveRating(imdbId: string, rating: number | null): void {
+  savedRatings()[imdbId] = { rating, at: Date.now() };
+  if (writeTimer) return;
+  writeTimer = setTimeout(() => {
+    writeTimer = null;
+    try {
+      const recent = Object.entries(savedRatings()).filter(([, r]) => Date.now() - r.at < FORGET_AGE);
+      saved = Object.fromEntries(recent);
+      fs.writeFileSync(`${RATINGS_PATH}.tmp`, JSON.stringify(saved), 'utf8');
+      fs.renameSync(`${RATINGS_PATH}.tmp`, RATINGS_PATH);
+    } catch (err) {
+      console.warn('OMDb: could not save the ratings:', err instanceof Error ? err.message : err);
+    }
+  }, 2000);
+  writeTimer.unref();
+}
+
+/** May one more poster be looked up today? Counts it when it may. */
+function takePosterLookup(): boolean {
+  const day = new Date().toISOString().slice(0, 10);
+  if (posterLookups.day !== day) posterLookups = { day, count: 0 };
+  if (posterLookups.count >= POSTER_LOOKUPS) return false;
+  posterLookups.count++;
+  return true;
+}
+
+/**
+ * The IMDb rating of a title. Undefined when OMDb is not set up, does not answer or has no rating for it.
+ * An older rating is used when there is no new one to get. `poster` is for lists of titles, which use saved
+ * ratings for longer and only a share of the daily lookups.
+ */
+export async function imdbRating(
+  db: StoredDatabase,
+  imdbId: string | undefined,
+  { poster = false }: { poster?: boolean } = {}
+): Promise<number | undefined> {
   if (!imdbId || !isOmdbReady(db)) return undefined;
+  const known = savedRatings()[imdbId];
+  const maxAge = poster && known?.rating ? POSTER_AGE : DAY;
+  if (known && Date.now() - known.at < maxAge) return known.rating ?? undefined;
+  const key = db.integrations.omdb.secretEncrypted || '';
+  if (refused.key === key && Date.now() < refused.until) return known?.rating ?? undefined;
   try {
-    return await cached(`omdb:rating:${imdbId}`, DAY, async () => {
+    // Kept for a moment only, so two people opening the same page share the lookup.
+    return await cached(`omdb:rating:${imdbId}`, 60 * 1000, async () => {
+      if (poster && !takePosterLookup()) return known?.rating ?? undefined;
       const rating = Number((await omdbTitle(db, imdbId, LOOKUP_TIMEOUT)).imdbRating);
+      saveRating(imdbId, rating > 0 ? rating : null);
       return rating > 0 ? rating : undefined;
     });
   } catch (err) {
+    if (err instanceof HttpError && err.status === 401) refused = { key, until: Date.now() + REFUSED_PAUSE };
     console.warn(`OMDb: no rating for ${imdbId}:`, err instanceof Error ? err.message : err);
-    return undefined;
+    return known?.rating ?? undefined;
   }
 }

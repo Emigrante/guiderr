@@ -9,6 +9,16 @@ export interface DiscoverTexts {
   themesLabel: string;
   /** Shown under the filters when a streaming service is chosen; {provider} is replaced. */
   providerHint: string;
+  /** The choice between including and excluding Asian titles. */
+  asian: {
+    label: string;
+    include: string;
+    exclude: string;
+    /** Shown under the filters when they are excluded. */
+    excludeHint: string;
+    /** Shown instead of the titles until the user has chosen. */
+    choose: string;
+  };
   lists: Record<DiscoverList, { label: string; hint: string }>;
   genres: Record<DiscoverGenre, string>;
 }
@@ -20,6 +30,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Sjanger',
     themesLabel: 'Tema',
     providerHint: 'Bare titler som er med på {provider}.',
+    asian: {
+      label: 'Asiatiske titler',
+      include: 'Ta med asiatiske titler',
+      exclude: 'Utelukk asiatiske titler',
+      excludeHint: 'Asiatiske titler er utelukket, bortsett fra dem som også er godt kjent i Vesten.',
+      choose: 'Velg om du vil ta med eller utelukke asiatiske titler for å se listene. Valget huskes i denne nettleseren.',
+    },
     lists: {
       trending: { label: 'Trender nå', hint: 'Det flest ser og snakker om denne uken.' },
       popular: { label: 'Mest populære', hint: 'De mest populære titlene på TMDB akkurat nå.' },
@@ -61,6 +78,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Tema',
     providerHint: 'Bara titlar som finns på {provider}.',
+    asian: {
+      label: 'Asiatiska titlar',
+      include: 'Ta med asiatiska titlar',
+      exclude: 'Uteslut asiatiska titlar',
+      excludeHint: 'Asiatiska titlar är uteslutna, förutom de som också är välkända i väst.',
+      choose: 'Välj om du vill ta med eller utesluta asiatiska titlar för att se listorna. Valet sparas i den här webbläsaren.',
+    },
     lists: {
       trending: { label: 'Trendar nu', hint: 'Det som flest tittar på och pratar om den här veckan.' },
       popular: { label: 'Mest populära', hint: 'De mest populära titlarna på TMDB just nu.' },
@@ -102,6 +126,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Tema',
     providerHint: 'Kun titler, der findes på {provider}.',
+    asian: {
+      label: 'Asiatiske titler',
+      include: 'Medtag asiatiske titler',
+      exclude: 'Udeluk asiatiske titler',
+      excludeHint: 'Asiatiske titler er udeladt, bortset fra dem, der også er velkendte i Vesten.',
+      choose: 'Vælg, om du vil medtage eller udelukke asiatiske titler, for at se listerne. Valget huskes i denne browser.',
+    },
     lists: {
       trending: { label: 'Trender nu', hint: 'Det, flest ser og taler om i denne uge.' },
       popular: { label: 'Mest populære', hint: 'De mest populære titler på TMDB lige nu.' },
@@ -143,6 +174,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Lajityyppi',
     themesLabel: 'Teema',
     providerHint: 'Vain nimikkeet, jotka löytyvät palvelusta {provider}.',
+    asian: {
+      label: 'Aasialaiset nimikkeet',
+      include: 'Näytä aasialaiset nimikkeet',
+      exclude: 'Piilota aasialaiset nimikkeet',
+      excludeHint: 'Aasialaiset nimikkeet on piilotettu, paitsi ne, jotka tunnetaan hyvin myös lännessä.',
+      choose: 'Valitse, näytetäänkö vai piilotetaanko aasialaiset nimikkeet, niin näet listat. Valinta muistetaan tässä selaimessa.',
+    },
     lists: {
       trending: { label: 'Nyt pinnalla', hint: 'Mitä tällä viikolla katsotaan ja puhutaan eniten.' },
       popular: { label: 'Suosituimmat', hint: 'TMDB:n suosituimmat nimikkeet juuri nyt.' },
@@ -184,6 +222,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Theme',
     providerHint: 'Only titles available on {provider}.',
+    asian: {
+      label: 'Asian titles',
+      include: 'Include Asian titles',
+      exclude: 'Exclude Asian titles',
+      excludeHint: 'Asian titles are left out, except those that are also well known in the West.',
+      choose: 'Choose whether to include or exclude Asian titles to see the lists. Your choice is remembered in this browser.',
+    },
     lists: {
       trending: { label: 'Trending', hint: 'What most people are watching and talking about this week.' },
       popular: { label: 'Most popular', hint: 'The most popular titles on TMDB right now.' },
@@ -225,6 +270,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Thema',
     providerHint: 'Nur Titel, die es bei {provider} gibt.',
+    asian: {
+      label: 'Asiatische Titel',
+      include: 'Asiatische Titel einbeziehen',
+      exclude: 'Asiatische Titel ausschließen',
+      excludeHint: 'Asiatische Titel sind ausgeschlossen, außer denen, die auch im Westen bekannt sind.',
+      choose: 'Wähle, ob asiatische Titel einbezogen oder ausgeschlossen werden sollen, um die Listen zu sehen. Die Auswahl wird in diesem Browser gespeichert.',
+    },
     lists: {
       trending: { label: 'Im Trend', hint: 'Was diese Woche die meisten schauen und worüber sie reden.' },
       popular: { label: 'Am beliebtesten', hint: 'Die gerade beliebtesten Titel auf TMDB.' },
@@ -266,6 +318,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Thème',
     providerHint: 'Uniquement les titres disponibles sur {provider}.',
+    asian: {
+      label: 'Titres asiatiques',
+      include: 'Inclure les titres asiatiques',
+      exclude: 'Exclure les titres asiatiques',
+      excludeHint: 'Les titres asiatiques sont exclus, sauf ceux qui sont aussi bien connus en Occident.',
+      choose: 'Choisissez d’inclure ou d’exclure les titres asiatiques pour voir les listes. Votre choix est mémorisé dans ce navigateur.',
+    },
     lists: {
       trending: { label: 'Tendances', hint: 'Ce que la plupart des gens regardent et commentent cette semaine.' },
       popular: { label: 'Les plus populaires', hint: 'Les titres les plus populaires sur TMDB en ce moment.' },
@@ -307,6 +366,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Género',
     themesLabel: 'Tema',
     providerHint: 'Solo títulos disponibles en {provider}.',
+    asian: {
+      label: 'Títulos asiáticos',
+      include: 'Incluir títulos asiáticos',
+      exclude: 'Excluir títulos asiáticos',
+      excludeHint: 'Los títulos asiáticos están excluidos, salvo los que también son muy conocidos en Occidente.',
+      choose: 'Elige si quieres incluir o excluir los títulos asiáticos para ver las listas. Tu elección se recuerda en este navegador.',
+    },
     lists: {
       trending: { label: 'Tendencias', hint: 'Lo que más gente ve y comenta esta semana.' },
       popular: { label: 'Más populares', hint: 'Los títulos más populares en TMDB ahora mismo.' },
@@ -348,6 +414,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genere',
     themesLabel: 'Tema',
     providerHint: 'Solo titoli disponibili su {provider}.',
+    asian: {
+      label: 'Titoli asiatici',
+      include: 'Includi titoli asiatici',
+      exclude: 'Escludi titoli asiatici',
+      excludeHint: 'I titoli asiatici sono esclusi, tranne quelli ben noti anche in Occidente.',
+      choose: 'Scegli se includere o escludere i titoli asiatici per vedere le liste. La scelta viene ricordata in questo browser.',
+    },
     lists: {
       trending: { label: 'Di tendenza', hint: 'Quello che più persone guardano e commentano questa settimana.' },
       popular: { label: 'Più popolari', hint: 'I titoli più popolari su TMDB in questo momento.' },
@@ -389,6 +462,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Gênero',
     themesLabel: 'Tema',
     providerHint: 'Só títulos disponíveis no {provider}.',
+    asian: {
+      label: 'Títulos asiáticos',
+      include: 'Incluir títulos asiáticos',
+      exclude: 'Excluir títulos asiáticos',
+      excludeHint: 'Os títulos asiáticos foram excluídos, exceto os que também são bem conhecidos no Ocidente.',
+      choose: 'Escolha se quer incluir ou excluir títulos asiáticos para ver as listas. A escolha fica salva neste navegador.',
+    },
     lists: {
       trending: { label: 'Em alta', hint: 'O que mais gente está vendo e comentando nesta semana.' },
       popular: { label: 'Mais populares', hint: 'Os títulos mais populares no TMDB agora.' },
@@ -430,6 +510,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Thema',
     providerHint: 'Alleen titels die op {provider} staan.',
+    asian: {
+      label: 'Aziatische titels',
+      include: 'Aziatische titels tonen',
+      exclude: 'Aziatische titels uitsluiten',
+      excludeHint: 'Aziatische titels zijn uitgesloten, behalve titels die ook in het Westen bekend zijn.',
+      choose: 'Kies of je Aziatische titels wilt tonen of uitsluiten om de lijsten te zien. Je keuze wordt in deze browser onthouden.',
+    },
     lists: {
       trending: { label: 'Trending', hint: 'Waar de meeste mensen deze week naar kijken en over praten.' },
       popular: { label: 'Populairst', hint: 'De populairste titels op TMDB op dit moment.' },
@@ -471,6 +558,13 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Gatunek',
     themesLabel: 'Motyw',
     providerHint: 'Tylko tytuły dostępne w {provider}.',
+    asian: {
+      label: 'Tytuły azjatyckie',
+      include: 'Uwzględnij tytuły azjatyckie',
+      exclude: 'Wyklucz tytuły azjatyckie',
+      excludeHint: 'Tytuły azjatyckie są wykluczone, oprócz tych, które są dobrze znane także na Zachodzie.',
+      choose: 'Wybierz, czy uwzględnić, czy wykluczyć tytuły azjatyckie, aby zobaczyć listy. Wybór zostanie zapamiętany w tej przeglądarce.',
+    },
     lists: {
       trending: { label: 'Na czasie', hint: 'To, co w tym tygodniu najwięcej osób ogląda i komentuje.' },
       popular: { label: 'Najpopularniejsze', hint: 'Najpopularniejsze tytuły w TMDB w tej chwili.' },

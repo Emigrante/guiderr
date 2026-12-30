@@ -44,7 +44,7 @@ import { buildGuide } from './server/guide.ts';
 import { buildUpcoming } from './server/upcoming.ts';
 import { APP_INFO, frontendBuild } from './server/version.ts';
 import { checkLatestRelease, ensureChecked, setHttpServer, startSelfUpdate, startUpdateChecks, updateInfo } from './server/update.ts';
-import { HttpError, clearCache } from './server/http.ts';
+import { HttpError, clearCache, mapLimit } from './server/http.ts';
 import { connectSeerr, importFromSeerr, previewSeerrUsers } from './server/seerr.ts';
 import {
   createNotificationForRequestEvent,
@@ -77,7 +77,7 @@ import {
 import { discoverTitles, getDetails, isTmdbReady, parseImdbId, searchTitles, seasonalThemeFor, streamingProviders } from './server/tmdb.ts';
 import { findGenre, findList } from './src/utils/discoverFilters.ts';
 import { isTraktReady, traktTvdbId } from './server/trakt.ts';
-import { imdbRating } from './server/omdb.ts';
+import { imdbRating, isOmdbReady } from './server/omdb.ts';
 import {
   MediaServerError,
   deviceId,
@@ -164,6 +164,8 @@ function capabilities(db: StoredDatabase) {
     tmdb: isTmdbReady(db),
     // Trakt lists still need TMDB for posters and titles.
     trakt: isTmdbReady(db) && isTraktReady(db),
+    // The IMDb id a rating is looked up by comes from TMDB.
+    omdb: isTmdbReady(db) && isOmdbReady(db),
     sonarr: isEndpointReady(db.integrations.sonarr),
     radarr: isEndpointReady(db.integrations.radarr),
     sonarr4k: isEndpointReady(db.integrations.sonarr4k),
@@ -776,6 +778,8 @@ async function startServer() {
     const anyType = type === 'all' || parseImdbId(query) !== null;
     // Only titles originally in Norwegian, Swedish or Danish.
     const nordic = req.query.nordic === '1';
+    // The user has chosen to include Asian titles that are popular mostly in Asia.
+    const asian = req.query.asian === '1';
     // Top list, genre and streaming service; unknown values fall back to the weekly trending list.
     const chosenList = findList(String(req.query.list || ''));
     // Trakt lists only when Trakt is set up.
@@ -794,7 +798,7 @@ async function startServer() {
       const fetchPage = (p: number) =>
         query
           ? searchTitles(db, query, p, lang, nordic)
-          : discoverTitles(db, { type, theme, page: p, lang, nordic, list, genre, provider });
+          : discoverTitles(db, { type, theme, page: p, lang, nordic, asian, list, genre, provider });
       const [first, index] = await Promise.all([fetchPage(page), getLibraryIndex(db)]);
       // Hide everything that is already on the server (in Sonarr/Radarr, regular or 4K).
       const notOnServer = (list: typeof first.items) =>
@@ -860,7 +864,7 @@ async function startServer() {
     }
     try {
       const [details, index] = await Promise.all([getDetails(db, type, tmdbId, langParam(req, db)), getLibraryIndex(db)]);
-      const { numberOfSeasons: _n, originalLanguage: _l, adult: _a, ...rest } = details;
+      const { numberOfSeasons: _n, originalLanguage: _l, voteCount: _v, adult: _a, ...rest } = details;
       // Looked up alongside the rest; never fails, and is left out when OMDb is slow.
       const rating = imdbRating(db, details.imdbId);
       const tvdbId = details.tvdbId ?? (type === 'series' ? await traktTvdbId(db, tmdbId) : undefined);
@@ -895,6 +899,32 @@ async function startServer() {
     } catch (err) {
       res.status(502).json({ error: err instanceof Error ? err.message : msg(req, db, 'detailsFailed') });
     }
+  });
+
+  /** IMDb ratings for the posters on "Add a wish", asked for after the titles are shown. */
+  app.post('/api/imdb/ratings', async (req, res) => {
+    const db = loadStore();
+    if (!getEffectiveUser(req, db)) {
+      res.status(401).json({ error: msg(req, db, 'signInRequired') });
+      return;
+    }
+    const ratings: Record<string, number> = {};
+    if (isTmdbReady(db) && isOmdbReady(db)) {
+      const lang = langParam(req, db);
+      const { titles } = (req.body || {}) as { titles?: unknown };
+      await mapLimit((Array.isArray(titles) ? titles : []).slice(0, 50), 6, async (entry) => {
+        const { type, tmdbId } = (entry || {}) as { type?: unknown; tmdbId?: unknown };
+        if ((type !== 'movie' && type !== 'series') || !Number.isInteger(tmdbId)) return;
+        try {
+          const { imdbId } = await getDetails(db, type, tmdbId as number, lang);
+          const rating = await imdbRating(db, imdbId, { poster: true });
+          if (rating) ratings[`${type}:${tmdbId}`] = rating;
+        } catch {
+          // The poster is shown without an IMDb rating.
+        }
+      });
+    }
+    res.json({ ratings });
   });
 
   /** Where the titles are on the media server, for those that are there (see mediaLinks.ts). */
