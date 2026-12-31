@@ -10,7 +10,8 @@
 #   manual run    -> rebuilds the current version without raising it
 #
 # After the image is published, a GitHub release "Guiderr X.Y.Z" is created for the version (unless it exists),
-# with the What's new entry from src/changelog.ts and the commits since the previous version.
+# with the What's new entry from src/changelog.ts and the commits since the previous version. The Windows installer
+# is then built, tested and attached to the release.
 name: Docker image
 
 on:
@@ -34,6 +35,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      skip: ${{ steps.version.outputs.skip }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7
@@ -178,3 +182,38 @@ jobs:
           [ "$previous" = "$tag" ] && previous=""
           node scripts/release-notes.ts "$VERSION" $previous > release-notes.md
           gh release create "$tag" --title "Guiderr ${VERSION}" --notes-file release-notes.md --verify-tag --latest
+
+  windows:
+    name: Windows installer
+    needs: build
+    if: needs.build.outputs.skip != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install Inno Setup
+        run: |
+          $setup = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') { throw 'Wrong checksum' }
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/NORESTART', '/CURRENTUSER', "/DIR=$env:RUNNER_TEMP\inno" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup: exit code $($p.ExitCode)" }
+
+      - name: Build the installer
+        run: ./windows/build.ps1 -Iscc "$env:RUNNER_TEMP\inno\ISCC.exe" -Work "$env:RUNNER_TEMP\guiderr" -Version $env:VERSION
+
+      # An installer that does not give a running service is never published.
+      - name: Install, start and uninstall
+        run: ./windows/test-installer.ps1 -Version $env:VERSION
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$env:VERSION" "dist-windows/Guiderr-Setup-$env:VERSION.exe" --clobber

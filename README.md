@@ -82,7 +82,7 @@ It runs as a single Docker container, needs no database, and is available in **1
 
 ## Quick start
 
-You need a Linux server, or Docker on another system such as [Windows with Docker Desktop](docs/GUIDE.md#windows-docker-desktop), a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
+You need a Linux server, a Windows PC ([installer](docs/GUIDE.md#windows-installer)), or Docker on another system, a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
 
 ### Install script (Linux)
 
@@ -108,7 +108,7 @@ curl -fsSLO https://raw.githubusercontent.com/Emigrante/guiderr/main/docker-comp
 docker compose up -d
 ```
 
-On Windows with Docker Desktop, see [Windows (Docker Desktop)](docs/GUIDE.md#windows-docker-desktop).
+On Windows, use the [installer](docs/GUIDE.md#windows-installer), which runs Guiderr as a service, or [Docker Desktop](docs/GUIDE.md#windows-docker-desktop).
 
 Or add it to your own `docker-compose.yml`:
 

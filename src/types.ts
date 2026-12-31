@@ -308,16 +308,19 @@ export interface UpdateInfo {
   latest: string | null;
   available: boolean;
   releaseUrl: string | null;
+  /** Download of the Windows installer, when the release has one. */
+  installerUrl: string | null;
   publishedAt: string | null;
   checkedAt: string | null;
   checkError: string | null;
   /** False when GUIDERR_UPDATE_CHECK=false. */
   checkEnabled: boolean;
-  /** docker: pull the new image. git: a git clone that can update itself. source: files without git. */
-  install: 'docker' | 'git' | 'source';
+  /** docker: pull the new image. git: a git clone that can update itself. source: files without git.
+   * windows: installed as a service with the Windows installer; a newer installer is run on top. */
+  install: 'docker' | 'git' | 'source' | 'windows';
   canUpdate: boolean;
   /** Why the update button cannot be used. */
-  blocker: null | 'docker' | 'disabled' | 'noGit' | 'development' | 'readOnly' | 'branch' | 'localChanges';
+  blocker: null | 'docker' | 'windows' | 'disabled' | 'noGit' | 'development' | 'readOnly' | 'branch' | 'localChanges';
   /** How Guiderr comes back after updating: systemd/pm2 restart it, otherwise it starts a copy of itself. */
   restart: 'systemd' | 'pm2' | 'self';
   job: UpdateJob | null;

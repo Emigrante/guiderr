@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUpCircle, Check, CheckCircle2, Copy, ExternalLink, Loader2, RefreshCw, X, XCircle } from 'lucide-react';
+import { ArrowUpCircle, Check, CheckCircle2, Copy, Download, ExternalLink, Loader2, RefreshCw, X, XCircle } from 'lucide-react';
 import type { LanguageCode, UpdateInfo, UpdateJob } from '../types';
 import { fill, formatLocalizedDateTime, type TranslationDict } from '../i18n/translations';
 import { RichText } from '../i18n/RichText';
@@ -140,6 +140,7 @@ export const UpdatePanel: React.FC<{
 
   const blockerText: Record<NonNullable<UpdateInfo['blocker']>, string> = {
     docker: '',
+    windows: '',
     disabled: t.updateBlockedDisabled,
     noGit: t.updateBlockedNoGit,
     development: t.updateBlockedDevelopment,
@@ -255,6 +256,22 @@ export const UpdatePanel: React.FC<{
         </div>
       )}
 
+      {info.available && !running && info.install === 'windows' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] p-3">
+          <p className="max-w-xl text-slate-300">{t.updateWindowsIntro}</p>
+          <a
+            href={info.installerUrl || info.releaseUrl || undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-contrast)' }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            {fill(t.updateWindowsDownload, { version: info.latest || '' })}
+          </a>
+        </div>
+      )}
+
       {info.available && !running && info.canUpdate && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] p-3">
           <p className="max-w-xl text-slate-300">{t.updateNowIntro}</p>
@@ -272,7 +289,7 @@ export const UpdatePanel: React.FC<{
       )}
       {startError && <p className="text-red-300">{startError}</p>}
 
-      {info.available && !running && info.install !== 'docker' && !info.canUpdate && (
+      {info.available && !running && info.install !== 'docker' && info.install !== 'windows' && !info.canUpdate && (
         <div className="space-y-2">
           {info.blocker && <p className="text-amber-200">{blockerText[info.blocker]}</p>}
           <p className="text-slate-300">{t.updateManualIntro}</p>
@@ -314,7 +331,7 @@ export const UpdateBanner: React.FC<{
         className="rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer"
         style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-contrast)' }}
       >
-        {info.install === 'docker' ? t.updateBannerDockerAction : t.updateBannerAction}
+        {info.install === 'docker' || info.install === 'windows' ? t.updateBannerDockerAction : t.updateBannerAction}
       </button>
       <button
         type="button"

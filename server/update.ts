@@ -22,6 +22,8 @@ interface Release {
   version: string;
   url: string;
   publishedAt: string | null;
+  /** The Windows installer of this release, null when it has none. */
+  installerUrl: string | null;
 }
 let latest: Release | null = null;
 let checkedAt: string | null = null;
@@ -35,10 +37,15 @@ export async function checkLatestRelease(): Promise<Release | null> {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Guiderr-update-check' },
     });
     if (!res.ok) throw new Error(`GitHub: HTTP ${res.status}`);
-    const data = (await res.json()) as { tag_name?: string; html_url?: string; published_at?: string };
+    const data = (await res.json()) as { tag_name?: string; html_url?: string; published_at?: string; assets?: Array<{ name?: string; browser_download_url?: string }> };
     const version = String(data.tag_name || '').replace(/^v/, '');
     if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`GitHub: ${trSystem('updateNoVersion')}`);
-    latest = { version, url: data.html_url || 'https://github.com/Emigrante/guiderr/releases', publishedAt: data.published_at || null };
+    latest = {
+      version,
+      url: data.html_url || 'https://github.com/Emigrante/guiderr/releases',
+      publishedAt: data.published_at || null,
+      installerUrl: data.assets?.find((a) => /^Guiderr-Setup-.*\.exe$/i.test(a.name || ''))?.browser_download_url || null,
+    };
     checkError = null;
   } catch (err) {
     checkError = err instanceof Error ? err.message : String(err);
@@ -106,9 +113,13 @@ function npm(args: string[]): Promise<string> {
 
 const git = (...args: string[]) => runIn('git', args, 2 * 60 * 1000);
 
+/** Installed with the Windows installer, which sets this for the service. */
+const windowsInstaller = () => process.env.GUIDERR_INSTALLER === 'windows';
+
 /** Why this installation cannot update itself, or null when it can. */
 async function selfUpdateBlocker(): Promise<UpdateInfo['blocker']> {
   if (runningInDocker()) return 'docker';
+  if (windowsInstaller()) return 'windows';
   if (/^(0|false|no|off)$/i.test(String(process.env.GUIDERR_SELF_UPDATE || '').trim())) return 'disabled';
   if (!fs.existsSync(path.join(ROOT, '.git'))) return 'noGit';
   try {
@@ -143,11 +154,12 @@ export async function updateInfo(): Promise<UpdateInfo> {
     latest: latest?.version ?? null,
     available: Boolean(latest && compareVersions(latest.version, APP_INFO.version) > 0),
     releaseUrl: latest?.url ?? null,
+    installerUrl: latest?.installerUrl ?? null,
     publishedAt: latest?.publishedAt ?? null,
     checkedAt,
     checkError,
     checkEnabled: updateCheckEnabled(),
-    install: runningInDocker() ? 'docker' : blocker === 'noGit' ? 'source' : 'git',
+    install: runningInDocker() ? 'docker' : windowsInstaller() ? 'windows' : blocker === 'noGit' ? 'source' : 'git',
     canUpdate: blocker === null,
     blocker,
     restart: restartMode(),

@@ -1,0 +1,22 @@
+<!-- The Windows service, run by WinSW (https://github.com/winsw/winsw), which is installed as guiderr-service.exe.
+     The port and other settings are in %ProgramData%\Guiderr\guiderr.env, which updates never overwrite. -->
+<service>
+  <id>Guiderr</id>
+  <name>Guiderr</name>
+  <description>TV and movie guide and request portal for Plex, Jellyfin and Emby.</description>
+  <executable>%BASE%\node\node.exe</executable>
+  <arguments>"--env-file-if-exists=%ProgramData%\Guiderr\guiderr.env" server.ts</arguments>
+  <workingdirectory>%BASE%\app</workingdirectory>
+  <env name="NODE_ENV" value="production"/>
+  <env name="GUIDERR_INSTALLER" value="windows"/>
+  <env name="GUIDERR_DATA_DIR" value="%ProgramData%\Guiderr\data"/>
+  <startmode>Automatic</startmode>
+  <stoptimeout>15 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%ProgramData%\Guiderr\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

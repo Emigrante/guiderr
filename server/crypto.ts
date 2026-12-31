@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DATA_DIR } from './dataDir.ts';
 
 // Key used by older installations that created store.json before .instance-secret existed.
 // It is only used to migrate those stores to a per-installation key, never to encrypt new data.
@@ -89,7 +90,7 @@ function resolveInstanceSecret(): string {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim() !== '') {
     return process.env.SESSION_SECRET.trim();
   }
-  const dataDir = path.resolve(process.cwd(), 'data');
+  const dataDir = DATA_DIR;
   const secretFile = path.join(dataDir, '.instance-secret');
   const storeFile = path.join(dataDir, 'store.json');
   try {

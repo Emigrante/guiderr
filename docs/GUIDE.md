@@ -21,6 +21,7 @@ The Docker image is built automatically and published to the GitHub Container Re
   - [Next to Plex and the \*arrs in an existing `docker-compose.yml`](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)
   - [Docker CLI](#docker-cli)
   - [Portainer, Unraid or Synology](#portainer-unraid-or-synology)
+  - [Windows (installer)](#windows-installer)
   - [Windows (Docker Desktop)](#windows-docker-desktop)
   - [Build the image yourself](#build-the-image-yourself)
   - [Without Docker (Node.js)](#without-docker-nodejs)
@@ -347,6 +348,42 @@ To update in Portainer, open the stack and choose *Update the stack* with *Re-pu
 
 ---
 
+### Windows (installer)
+
+Guiderr can be installed on 64-bit Windows 10, 11 and Windows Server 2016 or newer without Docker. It runs in the background as a Windows service, starts with the PC before anyone signs in, and is started again if it stops unexpectedly. Node.js is included.
+
+1. **Download** `Guiderr-Setup-x.y.z.exe` from the [newest release](https://github.com/Emigrante/guiderr/releases/latest) and run it. The installer is not signed, so Windows may warn about an unknown publisher: choose *More info → Run anyway*.
+2. **Choose a port** (3000 unless something else uses it), and whether other devices on private networks may open Guiderr. The language of the installer becomes the system language.
+3. **Open** `http://localhost:3000` and continue with [First-time setup](#first-time-setup). Other devices use the PC's address, such as `http://192.168.1.20:3000`.
+
+Sonarr, Radarr and the media server on the same PC are reached at `http://localhost:<port>`.
+
+| What | Where |
+| --- | --- |
+| Data | `C:\ProgramData\Guiderr\data` |
+| Settings | `C:\ProgramData\Guiderr\guiderr.env`, with the [environment variables](#environment-variables), one `NAME=value` per line |
+| Logs | `C:\ProgramData\Guiderr\logs` |
+| Program | `C:\Program Files\Guiderr` |
+
+The service is called **Guiderr** in *Services*. Restart it after changing the settings: `Restart-Service Guiderr` in PowerShell as administrator. It runs as an account of its own without other rights on the PC, and only that account and administrators can open the data folder. The time zone is the one of the PC.
+
+**Updating:** Guiderr tells the administrator about new versions. Download the new installer and run it; data, port and settings are kept.
+
+**Backup** in PowerShell as administrator:
+```powershell
+Stop-Service Guiderr
+Compress-Archive -Path C:\ProgramData\Guiderr\data -DestinationPath "$HOME\guiderr-backup-$(Get-Date -Format yyyy-MM-dd).zip"
+Start-Service Guiderr
+```
+
+**Uninstalling:** *Settings → Apps → Guiderr*. You are asked whether to delete the data too; it is kept unless you say yes.
+
+**Unattended:** `Guiderr-Setup-x.y.z.exe /VERYSILENT /PORT=3000`
+
+To build the installer yourself, install [Inno Setup](https://jrsoftware.org/isinfo.php) and run `powershell -ExecutionPolicy Bypass -File windows\build.ps1`.
+
+---
+
 ### Windows (Docker Desktop)
 
 Guiderr runs on Windows 10 and 11 with [Docker Desktop](https://www.docker.com/products/docker-desktop/). Docker Desktop runs Linux containers through WSL 2, so it uses the same image as on Linux. The [install script](#install-script-linux) is for Linux only and is not needed here.
@@ -398,7 +435,7 @@ To restore, stop the container, unpack the archive so that `C:\Guiderr\data` con
 
 **Notes:**
 - The image is built for x64 (`amd64`), as almost all Windows PCs are. On Windows on ARM (such as Snapdragon laptops) Docker Desktop emulates it, which works but is slower.
-- Guiderr also runs on Windows without Docker, with Node.js: see [Without Docker (Node.js)](#without-docker-nodejs). It then runs only while the PowerShell window is open, unless you set it up as a service yourself (for example with [NSSM](https://nssm.cc/) or `pm2`).
+- Guiderr also runs on Windows without Docker, with Node.js: see [Without Docker (Node.js)](#without-docker-nodejs). It then runs only while the PowerShell window is open. To run it as a service, use the [installer](#windows-installer).
 
 ---
 
@@ -486,6 +523,7 @@ All are optional. With Docker Compose, put them in a `.env` file next to `docker
 | `SESSION_SECRET` | *(generated)* | Encryption key for stored API keys and passwords. When empty, a random key is created in `data/.instance-secret`. **If you change it later, stored keys can no longer be read.** |
 | `PLEX_CLIENT_ID` | *(generated)* | Plex only: unique `X-Plex-Client-Identifier` for the installation. Generated as a UUID when empty. |
 | `DEMO_SEED` | `false` | `true` gives demo data in production mode too. Only applies to the very first start, when `data/store.json` does not exist. |
+| `GUIDERR_DATA_DIR` | `data` in the install folder | The data folder. The Windows installer sets it. |
 | `GUIDERR_UPDATE_CHECK` | `true` | `false` stops the check for new versions, so Guiderr never contacts GitHub. |
 | `GUIDERR_SELF_UPDATE` | `true` | `false` removes the update button from installs without Docker; the administrator is still told about new versions. |
 
@@ -493,7 +531,7 @@ All are optional. With Docker Compose, put them in a `.env` file next to `docker
 
 ## Storage and data
 
-All state lives in the data folder: `/app/data` in the container, mounted to `./data` on the host.
+All state lives in the data folder: `/app/data` in the container, mounted to `./data` on the host. With the Windows installer it is `C:\ProgramData\Guiderr\data`.
 
 | File | Contents |
 | --- | --- |

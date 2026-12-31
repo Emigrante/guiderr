@@ -22,6 +22,7 @@ import { EMAIL_EVENT_IDS, defaultEmailTemplates, isDefaultTemplate, withCover } 
 import { LANGUAGE_CODES, parseLanguage } from '../src/i18n/languages.ts';
 import { isMediaServerType } from '../src/utils/mediaServer.ts';
 import { decryptSecret, encryptSecret, generateToken, maskSecret } from './crypto.ts';
+import { DATA_DIR } from './dataDir.ts';
 
 export const VALID_LANGS: LanguageCode[] = LANGUAGE_CODES;
 export const ARR_SERVICES: ArrServiceKey[] = ['sonarr', 'sonarr4k', 'radarr', 'radarr4k'];
@@ -100,7 +101,6 @@ export interface StoredDatabase {
   lastRunVersion?: string;
 }
 
-export const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
 export const DEFAULT_SETTINGS: SystemSettings = {

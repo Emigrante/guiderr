@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { decryptSecret } from './crypto.ts';
+import { DATA_DIR } from './dataDir.ts';
 import { HttpError, cached, fetchWithTimeout } from './http.ts';
-import { DATA_DIR, isEndpointReady, type StoredDatabase } from './store.ts';
+import { isEndpointReady, type StoredDatabase } from './store.ts';
 import { trSystem } from './i18n.ts';
 
 /**
