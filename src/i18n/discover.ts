@@ -9,6 +9,8 @@ export interface DiscoverTexts {
   themesLabel: string;
   /** Shown under the filters when a streaming service is chosen; {provider} is replaced. */
   providerHint: string;
+  /** Shown under the filters when the list is adapted to the user's country; {country} is replaced. */
+  countryHint: string;
   /** The choice between including and excluding Asian titles. */
   asian: {
     label: string;
@@ -30,6 +32,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Sjanger',
     themesLabel: 'Tema',
     providerHint: 'Bare titler som er med på {provider}.',
+    countryHint: 'Listen er tilpasset landet ditt ({country}): det som er populært der, løftes fram, og titler fra resten av verden vises når de er godt kjent.',
     asian: {
       label: 'Asiatiske titler',
       include: 'Ta med asiatiske titler',
@@ -78,6 +81,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Tema',
     providerHint: 'Bara titlar som finns på {provider}.',
+    countryHint: 'Listan är anpassad till ditt land ({country}): det som är populärt där lyfts fram, och titlar från resten av världen visas när de är välkända.',
     asian: {
       label: 'Asiatiska titlar',
       include: 'Ta med asiatiska titlar',
@@ -126,6 +130,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Tema',
     providerHint: 'Kun titler, der findes på {provider}.',
+    countryHint: 'Listen er tilpasset dit land ({country}): det, der er populært der, fremhæves, og titler fra resten af verden vises, når de er velkendte.',
     asian: {
       label: 'Asiatiske titler',
       include: 'Medtag asiatiske titler',
@@ -174,6 +179,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Lajityyppi',
     themesLabel: 'Teema',
     providerHint: 'Vain nimikkeet, jotka löytyvät palvelusta {provider}.',
+    countryHint: 'Lista on mukautettu maahasi ({country}): siellä suositut nimikkeet nostetaan esiin, ja muun maailman nimikkeet näytetään, kun ne ovat hyvin tunnettuja.',
     asian: {
       label: 'Aasialaiset nimikkeet',
       include: 'Näytä aasialaiset nimikkeet',
@@ -222,6 +228,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Theme',
     providerHint: 'Only titles available on {provider}.',
+    countryHint: 'The list is adapted to your country ({country}): what is popular there is brought forward, and titles from the rest of the world are shown when they are well known.',
     asian: {
       label: 'Asian titles',
       include: 'Include Asian titles',
@@ -270,6 +277,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Thema',
     providerHint: 'Nur Titel, die es bei {provider} gibt.',
+    countryHint: 'Die Liste ist an dein Land angepasst ({country}): Was dort beliebt ist, wird hervorgehoben, und Titel aus dem Rest der Welt erscheinen, wenn sie gut bekannt sind.',
     asian: {
       label: 'Asiatische Titel',
       include: 'Asiatische Titel einbeziehen',
@@ -318,6 +326,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Thème',
     providerHint: 'Uniquement les titres disponibles sur {provider}.',
+    countryHint: 'La liste est adaptée à votre pays ({country}) : ce qui y est populaire est mis en avant, et les titres du reste du monde apparaissent quand ils sont bien connus.',
     asian: {
       label: 'Titres asiatiques',
       include: 'Inclure les titres asiatiques',
@@ -366,6 +375,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Género',
     themesLabel: 'Tema',
     providerHint: 'Solo títulos disponibles en {provider}.',
+    countryHint: 'La lista está adaptada a tu país ({country}): se destaca lo que es popular allí, y los títulos del resto del mundo aparecen cuando son muy conocidos.',
     asian: {
       label: 'Títulos asiáticos',
       include: 'Incluir títulos asiáticos',
@@ -414,6 +424,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genere',
     themesLabel: 'Tema',
     providerHint: 'Solo titoli disponibili su {provider}.',
+    countryHint: 'La lista è adattata al tuo paese ({country}): ciò che è popolare lì viene messo in evidenza, e i titoli dal resto del mondo appaiono quando sono ben noti.',
     asian: {
       label: 'Titoli asiatici',
       include: 'Includi titoli asiatici',
@@ -462,6 +473,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Gênero',
     themesLabel: 'Tema',
     providerHint: 'Só títulos disponíveis no {provider}.',
+    countryHint: 'A lista é adaptada ao seu país ({country}): o que é popular lá ganha destaque, e títulos do resto do mundo aparecem quando são bem conhecidos.',
     asian: {
       label: 'Títulos asiáticos',
       include: 'Incluir títulos asiáticos',
@@ -510,6 +522,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Genre',
     themesLabel: 'Thema',
     providerHint: 'Alleen titels die op {provider} staan.',
+    countryHint: 'De lijst is aangepast aan je land ({country}): wat daar populair is, krijgt voorrang, en titels uit de rest van de wereld verschijnen als ze bekend zijn.',
     asian: {
       label: 'Aziatische titels',
       include: 'Aziatische titels tonen',
@@ -558,6 +571,7 @@ export const DISCOVER_TEXTS: Record<TextLanguage, DiscoverTexts> = {
     genresLabel: 'Gatunek',
     themesLabel: 'Motyw',
     providerHint: 'Tylko tytuły dostępne w {provider}.',
+    countryHint: 'Lista jest dostosowana do Twojego kraju ({country}): to, co jest tam popularne, jest wyróżniane, a tytuły z reszty świata pojawiają się, gdy są dobrze znane.',
     asian: {
       label: 'Tytuły azjatyckie',
       include: 'Uwzględnij tytuły azjatyckie',

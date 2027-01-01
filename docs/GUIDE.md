@@ -63,6 +63,8 @@ The Docker image is built automatically and published to the GitHub Container Re
   - **Theme:** **Nordic** (titles made in the languages of the region: Norwegian, Swedish and Danish for Norwegian, Swedish and Danish users; Finnish and Swedish, shown as *Suomi ja Ruotsi*, for Finnish users; all four in the other languages) and seasonal themes (Christmas, Easter, Halloween, Valentine's Day, summer).
   - **Most watched** and **Most downloaded** *(with Trakt)*: what Trakt users watched, and added to their collections, the most this week. Shown when the administrator has added a Trakt Client ID. They can be combined with genre and Nordic.
 
+  The lists are adapted to the country that matches the chosen language. Titles made there are mixed in, and for the Nordic countries also those of the neighbours, together with what is popular on the country's streaming services. English and American titles are shown as before, while titles in other languages are shown only when they have many votes on TMDB. *Box office hits* shows films that have been in cinemas in the country. *Nordic* and searches are not affected, and seasonal themes also keep less known European titles.
+
   **Include Asian titles** or **Exclude Asian titles** must be chosen before the lists are shown. The choice is remembered in the browser and can be changed at any time. *Exclude* leaves out the titles that are popular mostly in Asia, but keeps those with many votes on TMDB, such as *Parasite* and *Squid Game*. The genre *Anime*, the service Crunchyroll, *In cinemas now* and searches show everything whatever the choice.
 
   Tap a genre, service or theme again to turn it off. You can also search for specific titles, or paste a link from IMDb (`https://www.imdb.com/title/tt0903747/`) or just the id (`tt0903747`) to find exactly that title. A link to an episode finds its series. As everywhere under **Add a wish**, titles that are already on the server are not shown. With Trakt set up, searches with few hits on TMDB are filled in with Trakt's. The posters show the rating from TMDB, and with OMDb set up also the one from IMDb. A title's page has a link to it on IMDb, with the IMDb rating when OMDb is set up.
@@ -350,11 +352,11 @@ To update in Portainer, open the stack and choose *Update the stack* with *Re-pu
 
 ### Windows (installer)
 
-Guiderr can be installed on 64-bit Windows 10, 11 and Windows Server 2016 or newer without Docker. It runs in the background as a Windows service, starts with the PC before anyone signs in, and is started again if it stops unexpectedly. Node.js is included.
+Guiderr can be installed on 64-bit Windows 10, 11 and Windows Server 2016 or newer (with desktop) without Docker. The installer is tested on Windows Server 2022 and 2025. It runs in the background as a Windows service, starts with the PC before anyone signs in, and is started again if it stops unexpectedly. Node.js is included.
 
 1. **Download** `Guiderr-Setup-x.y.z.exe` from the [newest release](https://github.com/Emigrante/guiderr/releases/latest) and run it. The installer is not signed, so Windows may warn about an unknown publisher: choose *More info → Run anyway*.
 2. **Choose a port** (3000 unless something else uses it), and whether other devices on private networks may open Guiderr. The language of the installer becomes the system language.
-3. **Open** `http://localhost:3000` and continue with [First-time setup](#first-time-setup). Other devices use the PC's address, such as `http://192.168.1.20:3000`.
+3. **Open** `http://localhost:3000` and continue with [First-time setup](#first-time-setup). Other devices use the PC's address, such as `http://192.168.1.20:3000`. The installer opens the firewall for private and domain networks only. If Windows treats the network as public, which is common on servers, other devices cannot open Guiderr until the network is set to private.
 
 Sonarr, Radarr and the media server on the same PC are reached at `http://localhost:<port>`.
 

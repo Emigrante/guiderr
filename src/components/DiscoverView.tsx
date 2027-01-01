@@ -6,7 +6,7 @@ import { POSTER_PLACEHOLDER, resolvePosterSrc } from '../utils/mediaArtwork';
 import { useImdbRatings } from './ImdbLink';
 import { SupportCard } from './SupportCard';
 import { DISCOVER_TEXTS } from '../i18n/discover';
-import { textLanguage } from '../i18n/languages';
+import { LOCALES, textLanguage } from '../i18n/languages';
 import {
   DISCOVER_GENRES,
   DISCOVER_LISTS,
@@ -244,9 +244,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   );
 
   const providerName = providers.find((p) => p.id === provider)?.name;
-  // These show every title whatever the choice (see isKnownInTheWest on the server).
+  // These show every title whatever the choice (see isRelevant on the server).
   const showsAllAsian = list === 'now_playing' || Boolean(findGenre(genre)?.originalLanguage) || provider === CRUNCHYROLL;
-  const filterHint = [dt.lists[list].hint, providerName ? fill(dt.providerHint, { provider: providerName }) : '', asian === 'exclude' && !showsAllAsian ? dt.asian.excludeHint : '']
+  // Chosen by language or already about the country (see isRelevant and localShare on the server).
+  const adapted = !nordic && list !== 'now_playing' && !findGenre(genre)?.originalLanguage && provider !== CRUNCHYROLL;
+  const country = new Intl.DisplayNames([LOCALES[language]], { type: 'region' }).of(LOCALES[language].split('-')[1]) || '';
+  const filterHint = [dt.lists[list].hint, adapted ? fill(dt.countryHint, { country }) : '', providerName ? fill(dt.providerHint, { provider: providerName }) : '', asian === 'exclude' && !showsAllAsian ? dt.asian.excludeHint : '']
     .filter(Boolean)
     .join(' ');
 

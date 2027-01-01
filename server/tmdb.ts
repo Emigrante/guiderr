@@ -412,10 +412,35 @@ const ASIAN_LANGUAGES = new Set(
 );
 
 /**
- * Votes on TMDB an Asian title needs to be shown in a top list. The home market alone can put a title on top of
- * the lists, but it hardly votes on TMDB, so many votes mean that the title is known in the West too.
+ * Original languages that are at home in the user's country: its own, English, and for the Nordic countries
+ * all the Nordic ones. Titles in other languages must be well known to be shown in the lists.
  */
-function asianVotesNeeded(kind: TmdbKind, o: DiscoverOptions, date: string | undefined): number {
+function homeLanguages(lang: LanguageCode): string[] {
+  const nordic = ['no', 'sv', 'da', 'fi'].includes(lang) ? ['no', 'nb', 'nn', 'sv', 'da', 'fi', 'is'] : [];
+  return [...TRANSLATION_CODES[lang], ...nordic, 'en'];
+}
+
+/** Which titles a list is asked for: all, or a part that brings up what is popular in the user's country. */
+type Scope = 'all' | 'streaming' | 'own' | 'neighbours';
+
+/** Languages spoken in several countries: there, "own" titles must also be made in the user's country. */
+const OWN_COUNTRY: Partial<Record<LanguageCode, string>> = { en: 'GB', es: 'ES', pt: 'BR' };
+
+/** TMDB codes for the original languages of a scope. Undefined when it has none of its own. */
+function scopeLanguages(scope: Scope, lang: LanguageCode): string[] | undefined {
+  const own = TRANSLATION_CODES[lang][0];
+  // American titles fill the lists already.
+  if (scope === 'own') return lang === 'en-US' ? undefined : [own];
+  // Only the Nordic countries have neighbours whose titles are popular there.
+  if (scope === 'neighbours' && ['no', 'sv', 'da', 'fi'].includes(lang)) return localLanguages(lang).filter((l) => l !== own);
+  return undefined;
+}
+
+/**
+ * Votes on TMDB a title from elsewhere needs to be shown in a top list. The home market alone can put a title on top
+ * of the lists, but it hardly votes on TMDB, so many votes mean that the title is known in the West too.
+ */
+function votesNeeded(kind: TmdbKind, o: DiscoverOptions, date: string | undefined): number {
   const movie = kind === 'movie';
   if (o.list === 'top_rated') {
     // This list already asks for many votes from every title (see fetchList), so the bar must be above that.
@@ -428,23 +453,33 @@ function asianVotesNeeded(kind: TmdbKind, o: DiscoverOptions, date: string | und
   return movie ? 1000 : 500;
 }
 
-/** False for Asian titles that are popular mostly in Asia, unless the user has chosen to include them. */
-function isKnownInTheWest(
+/**
+ * False for titles that are popular mostly in other parts of the world than the user's. Asian titles are always
+ * shown when the user has chosen to include them.
+ */
+function isRelevant(
   kind: TmdbKind,
   o: DiscoverOptions,
   title: { language?: string; votes?: number; date?: string }
 ): boolean {
-  if (o.asian || !ASIAN_LANGUAGES.has(title.language || '')) return true;
+  const language = title.language || '';
+  if (!language || homeLanguages(o.lang).includes(language)) return true;
+  if (ASIAN_LANGUAGES.has(language)) {
+    if (o.asian) return true;
+  } else if (o.nordic || o.theme) {
+    // The Nordic theme is a choice of languages, and holiday classics from the rest of Europe have few votes.
+    return true;
+  }
   // Asked for (anime, Crunchyroll), or shown in cinemas in the user's own country.
   if (findGenre(o.genre)?.originalLanguage || o.list === 'now_playing') return true;
   if (o.provider === CRUNCHYROLL) return true;
-  return (title.votes || 0) >= asianVotesNeeded(kind, o, title.date);
+  return (title.votes || 0) >= votesNeeded(kind, o, title.date);
 }
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 const daysFromNow = (days: number) => isoDate(new Date(Date.now() + days * DAY));
 
-function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions): Promise<TmdbList> {
+function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions, scope: Scope = 'all'): Promise<TmdbList> {
   const language = TMDB_LANGUAGE[o.lang];
   const region = TMDB_REGION[o.lang];
   const list = o.list || 'trending';
@@ -458,20 +493,23 @@ function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions): Prom
     provider || '-',
     o.theme || 'general',
     o.nordic ? 'nordic' : 'all',
+    scope,
     o.page,
     o.lang,
   ].join(':');
   return cached(key, 3 * HOUR, async () => {
     const keywordId = o.theme ? await resolveKeywordId(db, o.theme) : null;
-    const filtered = Boolean(keywordId || o.nordic || genre || provider);
+    const filtered = Boolean(keywordId || o.nordic || genre || provider || scope !== 'all');
     // The weekly trending list cannot be filtered; with a filter, sort by popularity instead.
     if (list === 'trending' && !filtered) {
       return tmdbFetch<TmdbList>(db, `/trending/${kind}/week`, { page: o.page, language });
     }
     // TMDB treats "|" as OR.
-    const originalLanguage = o.nordic ? localLanguages(o.lang).join('|') : genre?.originalLanguage;
-    // Nordic titles have far fewer votes; keep the bar low so they are not filtered away.
-    const minVotes = o.nordic ? 2 : 10;
+    const fromScope = scopeLanguages(scope, o.lang);
+    const originalLanguage = fromScope?.join('|') ?? (o.nordic ? localLanguages(o.lang).join('|') : genre?.originalLanguage);
+    // Titles from small countries have far fewer votes; keep the bar low so they are not filtered away.
+    const fewVotes = o.nordic || Boolean(fromScope);
+    const minVotes = fewVotes ? 2 : 10;
     const params: Record<string, string | number | undefined> = {
       include_adult: 'false',
       page: o.page,
@@ -479,9 +517,12 @@ function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions): Prom
       with_keywords: keywordId ?? undefined,
       with_genres: genre?.[kind],
       with_original_language: originalLanguage,
+      with_origin_country: scope === 'own' ? OWN_COUNTRY[o.lang] : undefined,
       ...(provider
         ? { with_watch_providers: provider, watch_region: region, with_watch_monetization_types: 'flatrate|free|ads' }
-        : {}),
+        : scope === 'streaming'
+          ? { watch_region: region, with_watch_monetization_types: 'flatrate|free|ads' }
+          : {}),
       // Daily talk shows, news and soaps crowd out everything else in series lists; only show them when asked for.
       without_genres: kind === 'tv' && !genre?.tv?.match(/10763|10766|10767/) ? '10763,10766,10767' : undefined,
       sort_by: 'popularity.desc',
@@ -491,7 +532,7 @@ function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions): Prom
       case 'top_rated':
         // Enough votes that a handful of fans cannot put a title on top.
         params.sort_by = 'vote_average.desc';
-        params['vote_count.gte'] = o.nordic ? 50 : genre || provider ? (kind === 'movie' ? 1000 : 300) : kind === 'movie' ? 3000 : 1000;
+        params['vote_count.gte'] = fewVotes ? 50 : genre || provider ? (kind === 'movie' ? 1000 : 300) : kind === 'movie' ? 3000 : 1000;
         break;
       case 'now_playing':
         // Released in cinemas (theatrical, limited or wide) in the user's country the last six weeks.
@@ -504,8 +545,13 @@ function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions): Prom
         });
         break;
       case 'box_office':
-        // Highest box office takings for films released in the last twelve months.
+        // Highest box office takings for films released in the last twelve months, and shown in cinemas in the
+        // user's country.
         Object.assign(params, {
+          region,
+          with_release_type: '2|3',
+          'release_date.gte': daysFromNow(-365),
+          'release_date.lte': daysFromNow(0),
           sort_by: 'revenue.desc',
           'primary_release_date.gte': daysFromNow(-365),
           'primary_release_date.lte': daysFromNow(0),
@@ -514,6 +560,17 @@ function fetchList(db: StoredDatabase, kind: TmdbKind, o: DiscoverOptions): Prom
       case 'on_the_air':
         // Series with an episode airing in the coming week.
         Object.assign(params, { 'air_date.gte': daysFromNow(0), 'air_date.lte': daysFromNow(7) });
+        break;
+      case 'trending':
+        // What is new: old favourites belong in "Most popular". Series count as new while they get new episodes.
+        if (scope !== 'all') {
+          Object.assign(
+            params,
+            kind === 'movie'
+              ? { 'primary_release_date.gte': daysFromNow(-2 * 365), 'primary_release_date.lte': daysFromNow(0) }
+              : { 'air_date.gte': daysFromNow(-365), 'air_date.lte': daysFromNow(0) }
+          );
+        }
         break;
       default:
         break;
@@ -562,33 +619,96 @@ interface KindPage {
   totalPages: number;
 }
 
-async function tmdbKind(db: StoredDatabase, kind: TmdbKind, opts: DiscoverOptions): Promise<KindPage> {
-  const list = await fetchList(db, kind, opts);
-  const type: MediaType = kind === 'movie' ? 'movie' : 'series';
-  const raw = list.results.filter(
-    (r) =>
-      !r.adult &&
-      isKnownInTheWest(kind, opts, {
-        language: r.original_language,
-        votes: r.vote_count,
-        date: r.release_date || r.first_air_date,
-      })
+/** TMDB and Trakt give 20 titles per page. */
+const LIST_PAGE = 20;
+
+/**
+ * How many titles each page gets, besides those from the world-wide list, that are popular in the user's country.
+ * Must divide LIST_PAGE, so that one page of a list lasts a whole number of pages here.
+ */
+const LOCAL_SHARE: Array<{ scope: Scope; count: number }> = [
+  { scope: 'streaming', count: 5 },
+  { scope: 'own', count: 5 },
+  { scope: 'neighbours', count: 4 },
+];
+
+/** The parts to add to a list. None when it is about the user's country already, or the user asked for something else. */
+function localShare(o: DiscoverOptions): typeof LOCAL_SHARE {
+  const list = o.list || 'trending';
+  if (o.nordic || list === 'now_playing' || list === 'box_office') return [];
+  if (findGenre(o.genre)?.originalLanguage || o.provider === CRUNCHYROLL) return [];
+  return LOCAL_SHARE.filter(({ scope }) =>
+    scope === 'streaming'
+      ? (list === 'trending' || list === 'popular') && !o.provider
+      : Boolean(scopeLanguages(scope, o.lang))
   );
+}
+
+/** Calls `load` for each part, and returns its titles for this page. They only add, so a failure is not shown. */
+function loadLocalShare<T>(o: DiscoverOptions, load: (scope: Scope, page: number) => Promise<T[]>): Promise<T[][]> {
+  return Promise.all(
+    localShare(o).map(async ({ scope, count }) => {
+      const start = (o.page - 1) * count;
+      try {
+        const titles = await load(scope, Math.floor(start / LIST_PAGE) + 1);
+        return titles.slice(start % LIST_PAGE, (start % LIST_PAGE) + count);
+      } catch (err) {
+        console.warn(`Add a wish: local titles (${scope}) failed:`, err instanceof Error ? err.message : err);
+        return [];
+      }
+    })
+  );
+}
+
+/** Spreads the titles of several lists evenly through one, each in its own order and without duplicates. */
+function blend<T>(lists: T[][], id: (title: T) => number): T[] {
+  const seen = new Set<number>();
+  return lists
+    .flatMap((list) => list.map((title, i) => ({ title, position: (i + 0.5) / list.length })))
+    .sort((a, b) => a.position - b.position)
+    .map(({ title }) => title)
+    .filter((title) => !seen.has(id(title)) && seen.add(id(title)));
+}
+
+async function tmdbKind(db: StoredDatabase, kind: TmdbKind, opts: DiscoverOptions): Promise<KindPage> {
+  const [list, local] = await Promise.all([
+    fetchList(db, kind, opts),
+    loadLocalShare(opts, async (scope, page) => (await fetchList(db, kind, { ...opts, page }, scope)).results),
+  ]);
+  const type: MediaType = kind === 'movie' ? 'movie' : 'series';
+  const shown = (r: TmdbListResult) =>
+    !r.adult &&
+    isRelevant(kind, opts, {
+      language: r.original_language,
+      votes: r.vote_count,
+      date: r.release_date || r.first_air_date,
+    });
+  const raw = blend([list.results, ...local].map((l) => l.filter(shown)), (r) => r.id);
   return { raw, items: raw.map((r) => toDiscoverItem(r, type, opts.lang)), totalPages: list.total_pages };
 }
 
 /** A weekly Trakt list, with posters, titles and ratings from TMDB. */
 async function traktKind(db: StoredDatabase, kind: TmdbKind, opts: DiscoverOptions): Promise<KindPage> {
   const genre = findGenre(opts.genre);
-  const { ids, totalPages } = await traktListIds(db, kind, opts.list === 'trakt_collected' ? 'collected' : 'watched', {
-    page: opts.page,
-    genres: genre?.trakt,
+  const fetchIds = (page: number, languages?: string, countries?: string) =>
+    traktListIds(db, kind, opts.list === 'trakt_collected' ? 'collected' : 'watched', {
+      page,
+      genres: genre?.trakt,
+      languages,
+      countries,
+    });
+  const [{ ids: worldIds, totalPages }, local] = await Promise.all([
     // Trakt language codes; Norwegian is "no".
-    languages: opts.nordic ? localLanguages(opts.lang).join(',') : genre?.originalLanguage,
-  });
+    fetchIds(opts.page, opts.nordic ? localLanguages(opts.lang).join(',') : genre?.originalLanguage),
+    loadLocalShare(opts, async (scope, page) => {
+      const country = scope === 'own' ? OWN_COUNTRY[opts.lang]?.toLowerCase() : undefined;
+      return (await fetchIds(page, scopeLanguages(scope, opts.lang)?.join(','), country)).ids;
+    }),
+  ]);
+  const ids = blend([worldIds, ...local], (id) => id);
   const details = await detailsFor(db, ids.map((id) => ({ kind, id })), opts.lang);
   const shown = details.filter((d) =>
-    isKnownInTheWest(kind, opts, { language: d.originalLanguage, votes: d.voteCount, date: d.releaseDate })
+    isRelevant(kind, opts, { language: d.originalLanguage, votes: d.voteCount, date: d.releaseDate })
   );
   return { raw: null, items: shown.map(detailsToItem), totalPages };
 }

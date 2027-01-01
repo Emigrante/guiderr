@@ -35,6 +35,9 @@ It runs as a single Docker container, needs no database, and is available in **1
     <td colspan="2"><img src="docs/images/discover.jpg" alt="Add a wish with top lists, streaming services, genres and themes"><br><sub><b>Add a wish.</b> Find titles that are not on the server by top list, streaming service, genre or theme.</sub></td>
   </tr>
   <tr>
+    <td colspan="2" align="center"><img src="docs/images/ratings.jpg" alt="A poster with the ratings from TMDB and IMDb in the corner" width="220"><br><sub><b>Ratings.</b> The posters show the rating from TMDB, and from IMDb with a free OMDb key.</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/wishes.jpg" alt="User wishes waiting for approval, with a badge in the menu"><br><sub><b>User wishes.</b> Other users' wishes on their own page, with a badge counting those waiting. Approved titles go straight to Sonarr or Radarr.</sub></td>
     <td width="50%"><img src="docs/images/language.jpg" alt="Language menu"><br><sub><b>13 languages.</b> Each user picks their own; the administrator sets the system default.</sub></td>
   </tr>
@@ -82,7 +85,7 @@ It runs as a single Docker container, needs no database, and is available in **1
 
 ## Quick start
 
-You need a Linux server, a Windows PC ([installer](docs/GUIDE.md#windows-installer)), or Docker on another system, a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
+You need a Linux server, a Windows PC or Windows Server ([installer](docs/GUIDE.md#windows-installer)), or Docker on another system, a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
 
 ### Install script (Linux)
 

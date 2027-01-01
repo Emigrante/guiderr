@@ -89,6 +89,62 @@ export const CHANGELOG: ChangelogEntry[] = [
         '**Guiderr dla Windows:** Instalator konfiguruje Guiderr jako usługę działającą w tle w systemach Windows 10 i 11, bez Dockera. Jest dołączony do wydania na GitHubie.',
       ],
     },
+    updates: [
+      {
+        version: '2.3.1',
+        date: '2027-01-01',
+        items: {
+          no: [
+            '**Lister for landet ditt:** Listene under **Legg til ønske** følger landet som hører til språket. Titler derfra og det som er populært på strømmetjenestene der, løftes fram, i Norden også titler fra nabolandene. Titler fra resten av verden vises når de er godt kjent.',
+            '**Windows Server:** Installasjonsfilen for Windows er nå testet på Windows Server 2022 og 2025.',
+          ],
+          sv: [
+            '**Listor för ditt land:** Listorna under **Lägg till önskemål** följer landet som hör till språket. Titlar därifrån och det som är populärt på streamingtjänsterna där lyfts fram, i Norden även titlar från grannländerna. Titlar från resten av världen visas när de är välkända.',
+            '**Windows Server:** Installationsfilen för Windows är nu testad på Windows Server 2022 och 2025.',
+          ],
+          da: [
+            '**Lister for dit land:** Listerne under **Tilføj ønske** følger det land, der hører til sproget. Titler derfra og det, der er populært på streamingtjenesterne der, fremhæves, i Norden også titler fra nabolandene. Titler fra resten af verden vises, når de er velkendte.',
+            '**Windows Server:** Installationsfilen til Windows er nu testet på Windows Server 2022 og 2025.',
+          ],
+          fi: [
+            '**Listat omalle maallesi:** Kohdan **Lisää toive** listat seuraavat kieltä vastaavaa maata. Sikäläiset nimikkeet ja maan suoratoistopalveluissa suositut nimikkeet nostetaan esiin, Pohjoismaissa myös naapurimaiden nimikkeet. Muun maailman nimikkeet näytetään, kun ne ovat hyvin tunnettuja.',
+            '**Windows Server:** Windowsin asennustiedosto on nyt testattu Windows Server 2022:lla ja 2025:llä.',
+          ],
+          en: [
+            '**Lists for your country:** The lists under **Add a wish** follow the country that matches the language. Titles made there and what is popular on its streaming services are brought forward, in the Nordic countries also titles from the neighbours. Titles from the rest of the world are shown when they are well known.',
+            '**Windows Server:** The Windows installer is now tested on Windows Server 2022 and 2025.',
+          ],
+          de: [
+            '**Listen für dein Land:** Die Listen unter **Wunsch hinzufügen** richten sich nach dem Land, das zur Sprache gehört. Titel von dort und was bei den Streamingdiensten dort beliebt ist, werden hervorgehoben, in den nordischen Ländern auch Titel der Nachbarländer. Titel aus dem Rest der Welt erscheinen, wenn sie gut bekannt sind.',
+            '**Windows Server:** Das Installationsprogramm für Windows ist jetzt auf Windows Server 2022 und 2025 getestet.',
+          ],
+          fr: [
+            '**Des listes pour votre pays :** Les listes sous **Ajouter un souhait** suivent le pays qui correspond à la langue. Les titres de ce pays et ceux qui sont populaires sur ses services de streaming sont mis en avant, et dans les pays nordiques aussi ceux des pays voisins. Les titres du reste du monde apparaissent quand ils sont bien connus.',
+            '**Windows Server :** Le programme d’installation pour Windows est maintenant testé sur Windows Server 2022 et 2025.',
+          ],
+          es: [
+            '**Listas para tu país:** Las listas de **Añadir solicitud** siguen el país que corresponde al idioma. Se destacan los títulos de allí y lo que es popular en sus servicios de streaming, y en los países nórdicos también los títulos de los países vecinos. Los títulos del resto del mundo aparecen cuando son muy conocidos.',
+            '**Windows Server:** El instalador para Windows ya está probado en Windows Server 2022 y 2025.',
+          ],
+          it: [
+            '**Liste per il tuo paese:** Le liste in **Aggiungi richiesta** seguono il paese che corrisponde alla lingua. I titoli di quel paese e ciò che è popolare sui suoi servizi di streaming vengono messi in evidenza, nei paesi nordici anche i titoli dei paesi vicini. I titoli dal resto del mondo appaiono quando sono ben noti.',
+            '**Windows Server:** Il programma di installazione per Windows è ora testato su Windows Server 2022 e 2025.',
+          ],
+          pt: [
+            '**Listas para o seu país:** As listas em **Fazer pedido** seguem o país que corresponde ao idioma. Os títulos de lá e o que é popular nos serviços de streaming do país ganham destaque, e nos países nórdicos também os títulos dos países vizinhos. Títulos do resto do mundo aparecem quando são bem conhecidos.',
+            '**Windows Server:** O instalador para Windows agora é testado no Windows Server 2022 e 2025.',
+          ],
+          nl: [
+            '**Lijsten voor je land:** De lijsten onder **Wens toevoegen** volgen het land dat bij de taal hoort. Titels uit dat land en wat populair is op de streamingdiensten daar krijgen voorrang, in de Noordse landen ook titels uit de buurlanden. Titels uit de rest van de wereld verschijnen als ze bekend zijn.',
+            '**Windows Server:** Het installatieprogramma voor Windows is nu getest op Windows Server 2022 en 2025.',
+          ],
+          pl: [
+            '**Listy dla Twojego kraju:** Listy w sekcji **Dodaj prośbę** są dopasowane do kraju odpowiadającego językowi. Wyróżniane są tytuły stamtąd i to, co jest popularne w tamtejszych serwisach streamingowych, a w krajach nordyckich także tytuły z krajów sąsiednich. Tytuły z reszty świata pojawiają się, gdy są dobrze znane.',
+            '**Windows Server:** Instalator dla Windows jest teraz testowany w systemach Windows Server 2022 i 2025.',
+          ],
+        },
+      },
+    ],
   },
   {
     version: '2.2.0',

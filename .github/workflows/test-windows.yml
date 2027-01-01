@@ -1,0 +1,61 @@
+# Builds the Windows installer, and tests it on each Windows Server GitHub has machines with: install, start, firewall,
+# start again after a stop, update and uninstall (windows/test-installer.ps1). Nothing is published.
+name: Test Windows installer
+
+on:
+  push:
+    branches: [main, utvikling]
+    paths: [windows/**, package-lock.json, .github/workflows/test-windows.yml]
+  pull_request:
+    paths: [windows/**, package-lock.json, .github/workflows/test-windows.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Inno Setup
+        run: |
+          $setup = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') { throw 'Wrong checksum' }
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/NORESTART', '/CURRENTUSER', "/DIR=$env:RUNNER_TEMP\inno" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup: exit code $($p.ExitCode)" }
+
+      - name: Build the installer
+        run: ./windows/build.ps1 -Iscc "$env:RUNNER_TEMP\inno\ISCC.exe" -Work "$env:RUNNER_TEMP\guiderr"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: dist-windows/*.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  install:
+    name: ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: dist-windows
+      - name: Install, start, update and uninstall
+        run: ./windows/test-installer.ps1 -Version (Get-Content package.json -Raw | ConvertFrom-Json).version

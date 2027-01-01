@@ -64,21 +64,22 @@ interface TraktItem {
 
 /**
  * TMDB ids for one page of a weekly Trakt list: the titles Trakt users watched the most ("watched"),
- * or added to their collections the most ("collected"). Genre and original languages narrow the list.
+ * or added to their collections the most ("collected"). Genre and original languages and countries narrow the list.
  */
 export function traktListIds(
   db: StoredDatabase,
   kind: TmdbKind,
   list: TraktList,
-  opts: { page: number; genres?: string; languages?: string }
+  opts: { page: number; genres?: string; languages?: string; countries?: string }
 ): Promise<{ ids: number[]; totalPages: number }> {
-  const key = `trakt:${list}:${kind}:${opts.genres || '-'}:${opts.languages || '-'}:${opts.page}`;
+  const key = `trakt:${list}:${kind}:${opts.genres || '-'}:${opts.languages || '-'}:${opts.countries || '-'}:${opts.page}`;
   return cached(key, 3 * HOUR, async () => {
     const res = await traktFetch(db, `/${kind === 'movie' ? 'movies' : 'shows'}/${list}/weekly`, {
       page: opts.page,
       limit: 20,
       genres: opts.genres,
       languages: opts.languages,
+      countries: opts.countries,
     });
     const body = (await res.json()) as TraktItem[];
     const ids = body
