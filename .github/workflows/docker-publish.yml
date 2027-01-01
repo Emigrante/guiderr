@@ -33,7 +33,13 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  # First of all, so that an image that does not start on ARM (such as Raspberry Pi) gives no new version.
+  arm:
+    name: Start test on ARM
+    uses: ./.github/workflows/test-arm.yml
+
   build:
+    needs: arm
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -150,7 +156,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

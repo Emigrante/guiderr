@@ -96,7 +96,7 @@ msg() {
   local format="${M[$1]:-$1}"
   shift
   # shellcheck disable=SC2059
-  printf "$format" "$@"
+  printf -- "$format" "$@"
 }
 
 load_messages() {
@@ -147,11 +147,12 @@ msgs_en() {
   M[only_update]='Only update it to the newest version?'
   M[no_installation]='No installation found in %s. Use --dir, or leave out --update to install.'
   M[step_method]='How Guiderr runs'
-  M[docker_x86_only]='The Docker image is built for x86_64 only, and this machine is %s.'
+  M[docker_x86_only]='The Docker image is built for x86_64 and 64-bit ARM only, and this machine is %s.'
   M[install_with]='Install Guiderr with'
   M[method_docker]='Docker (recommended): the ready-made image, easy to update'
   M[method_node]='Node.js: from source, as a system service'
-  M[docker_arch]='The Docker image only exists for x86_64 (this is %s). Use --method node.'
+  M[docker_arch]='The Docker image only exists for x86_64 and 64-bit ARM (this is %s). Use --method node.'
+  M[arm32]='Guiderr needs a 64-bit system, and this one is 32-bit (%s). A Raspberry Pi 3, 4, 5 or Zero 2 W can run the 64-bit version of Raspberry Pi OS: install that, and run the script again.'
   M[alpine_docker]='On Alpine, use Docker (--method docker).'
   M[node_systemd]='The Node.js install needs systemd. Use Docker instead.'
   M[method_ok]='Method: %s'
@@ -237,7 +238,7 @@ Without options the installer asks for everything it needs and suggests sensible
 Options:
   --lang CODE              Language for the installer and Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi or sv (default: asked, suggested from the system)
-  --method docker|node     Run Guiderr in Docker (default on x86_64) or as a Node.js service
+  --method docker|node     Run Guiderr in Docker (default) or as a Node.js service
   --distro NAME            Skip detection: debian, fedora, rhel, arch, suse or alpine
   --webserver NAME         Reverse proxy in front of Guiderr: none, nginx, apache or caddy
   --domain NAME            Domain name for the web server, e.g. media.example.com
@@ -290,11 +291,12 @@ msgs_no() {
   M[only_update]='Bare oppdatere til nyeste versjon?'
   M[no_installation]='Fant ingen installasjon i %s. Bruk --dir, eller dropp --update for å installere.'
   M[step_method]='Hvordan Guiderr kjører'
-  M[docker_x86_only]='Docker-imaget er bare bygget for x86_64, og denne maskinen er %s.'
+  M[docker_x86_only]='Docker-imaget er bare bygget for x86_64 og 64-biters ARM, og denne maskinen er %s.'
   M[install_with]='Installer Guiderr med'
   M[method_docker]='Docker (anbefalt): ferdig image, lett å oppdatere'
   M[method_node]='Node.js: fra kildekoden, som systemtjeneste'
-  M[docker_arch]='Docker-imaget finnes bare for x86_64 (dette er %s). Bruk --method node.'
+  M[docker_arch]='Docker-imaget finnes bare for x86_64 og 64-biters ARM (dette er %s). Bruk --method node.'
+  M[arm32]='Guiderr trenger et 64-biters system, og dette er 32-biters (%s). Raspberry Pi 3, 4, 5 og Zero 2 W kan kjøre 64-biters Raspberry Pi OS: installer det, og kjør skriptet på nytt.'
   M[alpine_docker]='På Alpine må du bruke Docker (--method docker).'
   M[node_systemd]='Node.js-installasjonen trenger systemd. Bruk Docker i stedet.'
   M[method_ok]='Metode: %s'
@@ -380,7 +382,7 @@ Uten valg spør installasjonen om alt den trenger og foreslår fornuftige standa
 Valg:
   --lang CODE              Språk for installasjonen og Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi eller sv (standard: spørres, foreslått fra systemet)
-  --method docker|node     Kjør Guiderr i Docker (standard på x86_64) eller som Node.js-tjeneste
+  --method docker|node     Kjør Guiderr i Docker (standard) eller som Node.js-tjeneste
   --distro NAME            Hopp over gjenkjenning: debian, fedora, rhel, arch, suse eller alpine
   --webserver NAME         Reverse proxy foran Guiderr: none, nginx, apache eller caddy
   --domain NAME            Domenenavn for webserveren, f.eks. media.example.com
@@ -433,11 +435,12 @@ msgs_sv() {
   M[only_update]='Bara uppdatera till senaste versionen?'
   M[no_installation]='Hittade ingen installation i %s. Använd --dir, eller ta bort --update för att installera.'
   M[step_method]='Hur Guiderr körs'
-  M[docker_x86_only]='Docker-avbildningen är bara byggd för x86_64, och den här datorn är %s.'
+  M[docker_x86_only]='Docker-avbildningen är bara byggd för x86_64 och 64-bitars ARM, och den här datorn är %s.'
   M[install_with]='Installera Guiderr med'
   M[method_docker]='Docker (rekommenderas): färdig avbildning, lätt att uppdatera'
   M[method_node]='Node.js: från källkoden, som systemtjänst'
-  M[docker_arch]='Docker-avbildningen finns bara för x86_64 (det här är %s). Använd --method node.'
+  M[docker_arch]='Docker-avbildningen finns bara för x86_64 och 64-bitars ARM (det här är %s). Använd --method node.'
+  M[arm32]='Guiderr behöver ett 64-bitars system, och det här är 32-bitars (%s). Raspberry Pi 3, 4, 5 och Zero 2 W kan köra 64-bitars Raspberry Pi OS: installera det och kör skriptet igen.'
   M[alpine_docker]='På Alpine måste du använda Docker (--method docker).'
   M[node_systemd]='Node.js-installationen kräver systemd. Använd Docker i stället.'
   M[method_ok]='Metod: %s'
@@ -523,7 +526,7 @@ Utan alternativ frågar installationen efter allt den behöver och föreslår ri
 Alternativ:
   --lang CODE              Språk för installationen och Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi eller sv (standard: frågas, föreslås från systemet)
-  --method docker|node     Kör Guiderr i Docker (standard på x86_64) eller som Node.js-tjänst
+  --method docker|node     Kör Guiderr i Docker (standard) eller som Node.js-tjänst
   --distro NAME            Hoppa över identifieringen: debian, fedora, rhel, arch, suse eller alpine
   --webserver NAME         Omvänd proxy framför Guiderr: none, nginx, apache eller caddy
   --domain NAME            Domännamn för webbservern, t.ex. media.example.com
@@ -576,11 +579,12 @@ msgs_da() {
   M[only_update]='Bare opdatere til den nyeste version?'
   M[no_installation]='Fandt ingen installation i %s. Brug --dir, eller udelad --update for at installere.'
   M[step_method]='Hvordan Guiderr kører'
-  M[docker_x86_only]='Docker-imaget er kun bygget til x86_64, og denne maskine er %s.'
+  M[docker_x86_only]='Docker-imaget er kun bygget til x86_64 og 64-bit ARM, og denne maskine er %s.'
   M[install_with]='Installér Guiderr med'
   M[method_docker]='Docker (anbefalet): færdigt image, nemt at opdatere'
   M[method_node]='Node.js: fra kildekoden, som systemtjeneste'
-  M[docker_arch]='Docker-imaget findes kun til x86_64 (dette er %s). Brug --method node.'
+  M[docker_arch]='Docker-imaget findes kun til x86_64 og 64-bit ARM (dette er %s). Brug --method node.'
+  M[arm32]='Guiderr kræver et 64-bit system, og dette er 32-bit (%s). Raspberry Pi 3, 4, 5 og Zero 2 W kan køre 64-bit Raspberry Pi OS: installer det, og kør scriptet igen.'
   M[alpine_docker]='På Alpine skal du bruge Docker (--method docker).'
   M[node_systemd]='Node.js-installationen kræver systemd. Brug Docker i stedet.'
   M[method_ok]='Metode: %s'
@@ -666,7 +670,7 @@ Uden tilvalg spørger installationen om alt, hvad den har brug for, og foreslår
 Tilvalg:
   --lang CODE              Sprog for installationen og Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi eller sv (standard: spørges, foreslået fra systemet)
-  --method docker|node     Kør Guiderr i Docker (standard på x86_64) eller som Node.js-tjeneste
+  --method docker|node     Kør Guiderr i Docker (standard) eller som Node.js-tjeneste
   --distro NAME            Spring genkendelsen over: debian, fedora, rhel, arch, suse eller alpine
   --webserver NAME         Reverse proxy foran Guiderr: none, nginx, apache eller caddy
   --domain NAME            Domænenavn til webserveren, f.eks. media.example.com
@@ -719,11 +723,12 @@ msgs_fi() {
   M[only_update]='Päivitetäänkö vain uusimpaan versioon?'
   M[no_installation]='Kansiosta %s ei löytynyt asennusta. Käytä valitsinta --dir, tai jätä --update pois asentaaksesi.'
   M[step_method]='Miten Guiderr ajetaan'
-  M[docker_x86_only]='Docker-levykuva on tehty vain x86_64:lle, ja tämä kone on %s.'
+  M[docker_x86_only]='Docker-levykuva on tehty vain x86_64:lle ja 64-bittiselle ARMille, ja tämä kone on %s.'
   M[install_with]='Asenna Guiderr käyttäen'
   M[method_docker]='Docker (suositeltu): valmis levykuva, helppo päivittää'
   M[method_node]='Node.js: lähdekoodista, järjestelmäpalveluna'
-  M[docker_arch]='Docker-levykuva on olemassa vain x86_64:lle (tämä on %s). Käytä valitsinta --method node.'
+  M[docker_arch]='Docker-levykuva on olemassa vain x86_64:lle ja 64-bittiselle ARMille (tämä on %s). Käytä valitsinta --method node.'
+  M[arm32]='Guiderr tarvitsee 64-bittisen järjestelmän, ja tämä on 32-bittinen (%s). Raspberry Pi 3, 4, 5 ja Zero 2 W voivat käyttää 64-bittistä Raspberry Pi OS:ää: asenna se ja aja skripti uudelleen.'
   M[alpine_docker]='Käytä Alpinessa Dockeria (--method docker).'
   M[node_systemd]='Node.js-asennus vaatii systemd:n. Käytä Dockeria sen sijaan.'
   M[method_ok]='Tapa: %s'
@@ -809,7 +814,7 @@ Ilman valitsimia asennus kysyy kaiken tarvitsemansa ja ehdottaa järkeviä oletu
 Valitsimet:
   --lang CODE              Asennuksen ja Guiderrin kieli: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi tai sv (oletus: kysytään, ehdotus järjestelmästä)
-  --method docker|node     Aja Guiderr Dockerissa (oletus x86_64:llä) tai Node.js-palveluna
+  --method docker|node     Aja Guiderr Dockerissa (oletus) tai Node.js-palveluna
   --distro NAME            Ohita tunnistus: debian, fedora, rhel, arch, suse tai alpine
   --webserver NAME         Käänteinen välityspalvelin Guiderrin edessä: none, nginx, apache tai caddy
   --domain NAME            Verkkopalvelimen verkkotunnus, esim. media.example.com
@@ -862,11 +867,12 @@ msgs_de() {
   M[only_update]='Nur auf die neueste Version aktualisieren?'
   M[no_installation]='Keine Installation in %s gefunden. Verwende --dir, oder lass --update weg, um zu installieren.'
   M[step_method]='Wie Guiderr läuft'
-  M[docker_x86_only]='Das Docker-Image gibt es nur für x86_64, und dieser Rechner ist %s.'
+  M[docker_x86_only]='Das Docker-Image gibt es nur für x86_64 und 64-Bit-ARM, und dieser Rechner ist %s.'
   M[install_with]='Guiderr installieren mit'
   M[method_docker]='Docker (empfohlen): fertiges Image, leicht zu aktualisieren'
   M[method_node]='Node.js: aus dem Quellcode, als Systemdienst'
-  M[docker_arch]='Das Docker-Image gibt es nur für x86_64 (dies ist %s). Verwende --method node.'
+  M[docker_arch]='Das Docker-Image gibt es nur für x86_64 und 64-Bit-ARM (dies ist %s). Verwende --method node.'
+  M[arm32]='Guiderr braucht ein 64-Bit-System, und dieses ist 32-Bit (%s). Ein Raspberry Pi 3, 4, 5 oder Zero 2 W kann die 64-Bit-Version von Raspberry Pi OS nutzen: Installiere sie und starte das Skript erneut.'
   M[alpine_docker]='Verwende auf Alpine Docker (--method docker).'
   M[node_systemd]='Die Node.js-Installation braucht systemd. Verwende stattdessen Docker.'
   M[method_ok]='Methode: %s'
@@ -952,7 +958,7 @@ Ohne Optionen fragt die Installation nach allem, was sie braucht, und schlägt s
 Optionen:
   --lang CODE              Sprache für die Installation und Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi oder sv (Standard: wird gefragt, Vorschlag vom System)
-  --method docker|node     Guiderr in Docker (Standard auf x86_64) oder als Node.js-Dienst betreiben
+  --method docker|node     Guiderr in Docker (Standard) oder als Node.js-Dienst betreiben
   --distro NAME            Erkennung überspringen: debian, fedora, rhel, arch, suse oder alpine
   --webserver NAME         Reverse Proxy vor Guiderr: none, nginx, apache oder caddy
   --domain NAME            Domainname für den Webserver, z. B. media.example.com
@@ -1005,11 +1011,12 @@ msgs_fr() {
   M[only_update]='Seulement mettre à jour vers la dernière version ?'
   M[no_installation]='Aucune installation trouvée dans %s. Utilisez --dir, ou retirez --update pour installer.'
   M[step_method]='Mode de fonctionnement de Guiderr'
-  M[docker_x86_only]='L’image Docker n’existe que pour x86_64, et cette machine est en %s.'
+  M[docker_x86_only]='L’image Docker n’existe que pour x86_64 et ARM 64 bits, et cette machine est en %s.'
   M[install_with]='Installer Guiderr avec'
   M[method_docker]='Docker (recommandé) : l’image prête à l’emploi, facile à mettre à jour'
   M[method_node]='Node.js : depuis le code source, comme service système'
-  M[docker_arch]='L’image Docker n’existe que pour x86_64 (ici : %s). Utilisez --method node.'
+  M[docker_arch]='L’image Docker n’existe que pour x86_64 et ARM 64 bits (ici : %s). Utilisez --method node.'
+  M[arm32]='Guiderr a besoin d’un système 64 bits, et celui-ci est en 32 bits (%s). Un Raspberry Pi 3, 4, 5 ou Zero 2 W accepte la version 64 bits de Raspberry Pi OS : installez-la, puis relancez le script.'
   M[alpine_docker]='Sur Alpine, utilisez Docker (--method docker).'
   M[node_systemd]='L’installation Node.js nécessite systemd. Utilisez plutôt Docker.'
   M[method_ok]='Méthode : %s'
@@ -1095,7 +1102,7 @@ Sans options, l’installation demande tout ce dont elle a besoin et propose des
 Options :
   --lang CODE              Langue de l’installation et de Guiderr : en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi ou sv (par défaut : demandée, suggérée par le système)
-  --method docker|node     Faire tourner Guiderr dans Docker (par défaut sur x86_64) ou comme service Node.js
+  --method docker|node     Faire tourner Guiderr dans Docker (par défaut) ou comme service Node.js
   --distro NAME            Ignorer la détection : debian, fedora, rhel, arch, suse ou alpine
   --webserver NAME         Proxy inverse devant Guiderr : none, nginx, apache ou caddy
   --domain NAME            Nom de domaine du serveur web, par ex. media.example.com
@@ -1148,11 +1155,12 @@ msgs_es() {
   M[only_update]='¿Solo actualizar a la versión más reciente?'
   M[no_installation]='No se encontró ninguna instalación en %s. Usa --dir, o quita --update para instalar.'
   M[step_method]='Cómo se ejecuta Guiderr'
-  M[docker_x86_only]='La imagen de Docker solo está hecha para x86_64, y esta máquina es %s.'
+  M[docker_x86_only]='La imagen de Docker solo está hecha para x86_64 y ARM de 64 bits, y esta máquina es %s.'
   M[install_with]='Instalar Guiderr con'
   M[method_docker]='Docker (recomendado): la imagen lista para usar, fácil de actualizar'
   M[method_node]='Node.js: desde el código fuente, como servicio del sistema'
-  M[docker_arch]='La imagen de Docker solo existe para x86_64 (esta es %s). Usa --method node.'
+  M[docker_arch]='La imagen de Docker solo existe para x86_64 y ARM de 64 bits (esta es %s). Usa --method node.'
+  M[arm32]='Guiderr necesita un sistema de 64 bits, y este es de 32 bits (%s). Una Raspberry Pi 3, 4, 5 o Zero 2 W puede usar la versión de 64 bits de Raspberry Pi OS: instálala y vuelve a ejecutar el script.'
   M[alpine_docker]='En Alpine, usa Docker (--method docker).'
   M[node_systemd]='La instalación con Node.js necesita systemd. Usa Docker en su lugar.'
   M[method_ok]='Método: %s'
@@ -1238,7 +1246,7 @@ Sin opciones, el instalador pregunta todo lo que necesita y propone valores pred
 Opciones:
   --lang CODE              Idioma del instalador y de Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi o sv (predeterminado: se pregunta, sugerido por el sistema)
-  --method docker|node     Ejecutar Guiderr en Docker (predeterminado en x86_64) o como servicio Node.js
+  --method docker|node     Ejecutar Guiderr en Docker (predeterminado) o como servicio Node.js
   --distro NAME            Omitir la detección: debian, fedora, rhel, arch, suse o alpine
   --webserver NAME         Proxy inverso delante de Guiderr: none, nginx, apache o caddy
   --domain NAME            Nombre de dominio para el servidor web, por ejemplo media.example.com
@@ -1291,11 +1299,12 @@ msgs_it() {
   M[only_update]='Aggiornare solo all’ultima versione?'
   M[no_installation]='Nessuna installazione trovata in %s. Usa --dir, oppure togli --update per installare.'
   M[step_method]='Come funziona Guiderr'
-  M[docker_x86_only]='L’immagine Docker è fatta solo per x86_64, e questa macchina è %s.'
+  M[docker_x86_only]='L’immagine Docker è fatta solo per x86_64 e ARM a 64 bit, e questa macchina è %s.'
   M[install_with]='Installa Guiderr con'
   M[method_docker]='Docker (consigliato): l’immagine pronta, facile da aggiornare'
   M[method_node]='Node.js: dal codice sorgente, come servizio di sistema'
-  M[docker_arch]='L’immagine Docker esiste solo per x86_64 (questa è %s). Usa --method node.'
+  M[docker_arch]='L’immagine Docker esiste solo per x86_64 e ARM a 64 bit (questa è %s). Usa --method node.'
+  M[arm32]='Guiderr richiede un sistema a 64 bit, e questo è a 32 bit (%s). Un Raspberry Pi 3, 4, 5 o Zero 2 W può usare la versione a 64 bit di Raspberry Pi OS: installala e riesegui lo script.'
   M[alpine_docker]='Su Alpine usa Docker (--method docker).'
   M[node_systemd]='L’installazione con Node.js richiede systemd. Usa Docker.'
   M[method_ok]='Metodo: %s'
@@ -1381,7 +1390,7 @@ Senza opzioni l’installazione chiede tutto ciò che le serve e propone valori 
 Opzioni:
   --lang CODE              Lingua dell’installazione e di Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi o sv (predefinita: viene chiesta, suggerita dal sistema)
-  --method docker|node     Esegui Guiderr in Docker (predefinito su x86_64) o come servizio Node.js
+  --method docker|node     Esegui Guiderr in Docker (predefinito) o come servizio Node.js
   --distro NAME            Salta il rilevamento: debian, fedora, rhel, arch, suse o alpine
   --webserver NAME         Reverse proxy davanti a Guiderr: none, nginx, apache o caddy
   --domain NAME            Nome di dominio per il server web, ad es. media.example.com
@@ -1434,11 +1443,12 @@ msgs_pt() {
   M[only_update]='Apenas atualizar para a versão mais recente?'
   M[no_installation]='Nenhuma instalação encontrada em %s. Use --dir, ou tire o --update para instalar.'
   M[step_method]='Como o Guiderr roda'
-  M[docker_x86_only]='A imagem Docker só é feita para x86_64, e esta máquina é %s.'
+  M[docker_x86_only]='A imagem Docker só é feita para x86_64 e ARM de 64 bits, e esta máquina é %s.'
   M[install_with]='Instalar o Guiderr com'
   M[method_docker]='Docker (recomendado): a imagem pronta, fácil de atualizar'
   M[method_node]='Node.js: a partir do código-fonte, como serviço do sistema'
-  M[docker_arch]='A imagem Docker só existe para x86_64 (esta é %s). Use --method node.'
+  M[docker_arch]='A imagem Docker só existe para x86_64 e ARM de 64 bits (esta é %s). Use --method node.'
+  M[arm32]='O Guiderr precisa de um sistema de 64 bits, e este é de 32 bits (%s). Um Raspberry Pi 3, 4, 5 ou Zero 2 W pode usar a versão de 64 bits do Raspberry Pi OS: instale-a e rode o script de novo.'
   M[alpine_docker]='No Alpine, use Docker (--method docker).'
   M[node_systemd]='A instalação com Node.js precisa do systemd. Use Docker.'
   M[method_ok]='Método: %s'
@@ -1524,7 +1534,7 @@ Sem opções, o instalador pergunta tudo o que precisa e sugere valores padrão 
 Opções:
   --lang CODE              Idioma do instalador e do Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi ou sv (padrão: perguntado, sugerido pelo sistema)
-  --method docker|node     Rodar o Guiderr no Docker (padrão em x86_64) ou como serviço Node.js
+  --method docker|node     Rodar o Guiderr no Docker (padrão) ou como serviço Node.js
   --distro NAME            Pular a detecção: debian, fedora, rhel, arch, suse ou alpine
   --webserver NAME         Proxy reverso na frente do Guiderr: none, nginx, apache ou caddy
   --domain NAME            Nome de domínio para o servidor web, por exemplo media.example.com
@@ -1577,11 +1587,12 @@ msgs_nl() {
   M[only_update]='Alleen bijwerken naar de nieuwste versie?'
   M[no_installation]='Geen installatie gevonden in %s. Gebruik --dir, of laat --update weg om te installeren.'
   M[step_method]='Hoe Guiderr draait'
-  M[docker_x86_only]='De Docker-image is alleen gebouwd voor x86_64, en deze machine is %s.'
+  M[docker_x86_only]='De Docker-image is alleen gebouwd voor x86_64 en 64-bits ARM, en deze machine is %s.'
   M[install_with]='Guiderr installeren met'
   M[method_docker]='Docker (aanbevolen): de kant-en-klare image, makkelijk bij te werken'
   M[method_node]='Node.js: vanuit de broncode, als systeemdienst'
-  M[docker_arch]='De Docker-image bestaat alleen voor x86_64 (dit is %s). Gebruik --method node.'
+  M[docker_arch]='De Docker-image bestaat alleen voor x86_64 en 64-bits ARM (dit is %s). Gebruik --method node.'
+  M[arm32]='Guiderr heeft een 64-bits systeem nodig, en dit is 32-bits (%s). Een Raspberry Pi 3, 4, 5 of Zero 2 W kan de 64-bits versie van Raspberry Pi OS draaien: installeer die en voer het script opnieuw uit.'
   M[alpine_docker]='Gebruik op Alpine Docker (--method docker).'
   M[node_systemd]='De Node.js-installatie heeft systemd nodig. Gebruik in plaats daarvan Docker.'
   M[method_ok]='Methode: %s'
@@ -1667,7 +1678,7 @@ Zonder opties vraagt de installatie naar alles wat nodig is en stelt zinnige sta
 Opties:
   --lang CODE              Taal voor de installatie en Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi of sv (standaard: wordt gevraagd, voorstel van het systeem)
-  --method docker|node     Guiderr in Docker draaien (standaard op x86_64) of als Node.js-dienst
+  --method docker|node     Guiderr in Docker draaien (standaard) of als Node.js-dienst
   --distro NAME            Herkenning overslaan: debian, fedora, rhel, arch, suse of alpine
   --webserver NAME         Reverse proxy vóór Guiderr: none, nginx, apache of caddy
   --domain NAME            Domeinnaam voor de webserver, bijv. media.example.com
@@ -1720,11 +1731,12 @@ msgs_pl() {
   M[only_update]='Tylko zaktualizować do najnowszej wersji?'
   M[no_installation]='Nie znaleziono instalacji w %s. Użyj --dir albo pomiń --update, aby zainstalować.'
   M[step_method]='Jak działa Guiderr'
-  M[docker_x86_only]='Obraz Docker jest zbudowany tylko dla x86_64, a ta maszyna to %s.'
+  M[docker_x86_only]='Obraz Docker jest zbudowany tylko dla x86_64 i 64-bitowego ARM, a ta maszyna to %s.'
   M[install_with]='Zainstaluj Guiderr za pomocą'
   M[method_docker]='Docker (zalecane): gotowy obraz, łatwy do aktualizacji'
   M[method_node]='Node.js: z kodu źródłowego, jako usługa systemowa'
-  M[docker_arch]='Obraz Docker istnieje tylko dla x86_64 (to jest %s). Użyj --method node.'
+  M[docker_arch]='Obraz Docker istnieje tylko dla x86_64 i 64-bitowego ARM (to jest %s). Użyj --method node.'
+  M[arm32]='Guiderr wymaga systemu 64-bitowego, a ten jest 32-bitowy (%s). Raspberry Pi 3, 4, 5 i Zero 2 W mogą działać z 64-bitową wersją Raspberry Pi OS: zainstaluj ją i uruchom skrypt ponownie.'
   M[alpine_docker]='Na Alpine użyj Dockera (--method docker).'
   M[node_systemd]='Instalacja z Node.js wymaga systemd. Użyj zamiast tego Dockera.'
   M[method_ok]='Metoda: %s'
@@ -1810,7 +1822,7 @@ Bez opcji instalator pyta o wszystko, czego potrzebuje, i proponuje rozsądne wa
 Opcje:
   --lang CODE              Język instalatora i Guiderr: en (UK), en-US, da, de, es, fr,
                            it, nl, no, pl, pt, fi lub sv (domyślnie: pytanie, propozycja z systemu)
-  --method docker|node     Uruchom Guiderr w Dockerze (domyślnie na x86_64) lub jako usługę Node.js
+  --method docker|node     Uruchom Guiderr w Dockerze (domyślnie) lub jako usługę Node.js
   --distro NAME            Pomiń wykrywanie: debian, fedora, rhel, arch, suse lub alpine
   --webserver NAME         Reverse proxy przed Guiderr: none, nginx, apache lub caddy
   --domain NAME            Nazwa domeny dla serwera WWW, np. media.example.com
@@ -1954,6 +1966,12 @@ write_file() {
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
+version_ok() { # version_ok 22.18.0 -> true when >= 22.18
+  local major minor
+  IFS=. read -r major minor _ <<<"${1#v}"
+  [ "${major:-0}" -gt 22 ] || { [ "${major:-0}" -eq 22 ] && [ "${minor:-0}" -ge 18 ]; }
+}
+
 has_systemd() { [ -d /run/systemd/system ] && have systemctl; }
 
 # Starts a service now and at boot.
@@ -2044,6 +2062,11 @@ if [ "$DRY_RUN" -eq 0 ]; then
 fi
 
 ARCH="$(uname -m)"
+# A Raspberry Pi can run a 64-bit kernel under a 32-bit system, which then cannot run 64-bit programs.
+case "$ARCH" in
+  arm64) ARCH="aarch64" ;;
+  aarch64) if [ "$(getconf LONG_BIT 2>/dev/null || echo 64)" = "32" ]; then ARCH="armv7l"; fi ;;
+esac
 
 # --- Language -------------------------------------------------------------------
 
@@ -2139,7 +2162,11 @@ fi
 if [ "$UPDATE_ONLY" -eq 0 ]; then
   step "$(msg step_method)"
   DOCKER_OK=1
-  [ "$ARCH" = "x86_64" ] || DOCKER_OK=0
+  case "$ARCH" in x86_64 | aarch64) ;; *) DOCKER_OK=0 ;; esac
+  # Neither the Docker image nor Node.js 24 exists for 32-bit ARM; only a Node.js already there can run Guiderr.
+  case "$ARCH" in
+    armv*) if ! { have node && version_ok "$(node -v)"; }; then die "$(msg arm32 "$ARCH")"; fi ;;
+  esac
   if [ -z "$METHOD" ]; then
     if [ "$DISTRO" = "alpine" ]; then
       METHOD="docker"
@@ -2307,12 +2334,6 @@ update_docker() {
 
 NODE_BIN=""
 
-version_ok() { # version_ok 22.18.0 -> true when >= 22.18
-  local major minor
-  IFS=. read -r major minor _ <<<"${1#v}"
-  [ "${major:-0}" -gt 22 ] || { [ "${major:-0}" -eq 22 ] && [ "${minor:-0}" -ge 18 ]; }
-}
-
 install_node_runtime() {
   if have node && version_ok "$(node -v)"; then
     NODE_BIN="$(dirname "$(command -v node)")"
@@ -2328,8 +2349,7 @@ install_node_runtime() {
   local narch file sum tmp
   case "$ARCH" in
     x86_64) narch="x64" ;;
-    aarch64 | arm64) narch="arm64" ;;
-    armv7l) narch="armv7l" ;;
+    aarch64) narch="arm64" ;;
     *) die "$(msg node_no_build "$ARCH")" ;;
   esac
   NODE_BIN="$NODE_PRIVATE_DIR/bin"

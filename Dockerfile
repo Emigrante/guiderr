@@ -1,12 +1,22 @@
-FROM node:22-alpine AS builder
+# The image is built for x64 and 64-bit ARM (such as Raspberry Pi). Everything that runs while building runs on the
+# building machine's own processor ($BUILDPLATFORM): the web page is the same for both, and npm is told which
+# processor the packages are for. The last stage only copies files, so no emulation is needed.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+ARG TARGETARCH
 WORKDIR /app
+COPY package*.json ./
+RUN case "$TARGETARCH" in amd64) cpu=x64 ;; *) cpu="$TARGETARCH" ;; esac \
+  && npm ci --omit=dev --ignore-scripts --os=linux --libc=musl --cpu="$cpu" \
+  && mkdir data
+
+FROM node:22-alpine AS runner
 ENV NODE_ENV=production
 ENV PORT=3000
 # Tells Guiderr it runs in a container (localhost is then the container itself).
@@ -20,16 +30,16 @@ ENV APP_VERSION=$APP_VERSION \
     APP_COMMIT=$APP_COMMIT \
     BUILD_DATE=$BUILD_DATE
 
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/server.ts ./server.ts
+# First, so that /app itself belongs to the user "node" too.
+COPY --from=deps --chown=node:node /app /app
+WORKDIR /app
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/server ./server
+COPY --from=builder --chown=node:node /app/server.ts ./server.ts
 # Shared code the server imports from src/ (types, e-mail templates, filters, versions). All of src/ is
 # copied, so a new import from src/ cannot leave the image unable to start; it is only a few hundred kB.
-COPY --from=builder /app/src ./src
+COPY --from=builder --chown=node:node /app/src ./src
 
-RUN mkdir -p /app/data && chown -R node:node /app
 USER node
 
 EXPOSE 3000

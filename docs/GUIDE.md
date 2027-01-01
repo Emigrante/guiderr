@@ -6,7 +6,7 @@ Everything about installing, configuring and running Guiderr. For a short overvi
 
 The front page shows what is coming to your server over the next days: new episodes, premieres, season and series finales, and digital movie releases. **Upcoming movies** lists movies waiting for a digital release. Under **Add a wish**, users browse popular titles that are not on the server yet and can request them. The administrator approves a wish and it goes straight into Sonarr or Radarr.
 
-The Docker image is built automatically and published to the GitHub Container Registry: **`ghcr.io/emigrante/guiderr`** (`amd64`/x64).
+The Docker image is built automatically and published to the GitHub Container Registry: **`ghcr.io/emigrante/guiderr`** (`amd64`/x64 and `arm64`).
 
 ---
 
@@ -21,6 +21,7 @@ The Docker image is built automatically and published to the GitHub Container Re
   - [Next to Plex and the \*arrs in an existing `docker-compose.yml`](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)
   - [Docker CLI](#docker-cli)
   - [Portainer, Unraid or Synology](#portainer-unraid-or-synology)
+  - [Raspberry Pi](#raspberry-pi)
   - [Windows (installer)](#windows-installer)
   - [Windows (Docker Desktop)](#windows-docker-desktop)
   - [Build the image yourself](#build-the-image-yourself)
@@ -101,7 +102,7 @@ The Docker image is built automatically and published to the GitHub Container Re
 
 **For Docker:**
 - Docker Engine and Docker Compose v2 (`docker --version`, `docker compose version`).
-- The image is built for `amd64`/x64 only (regular PCs, servers and x64 NAS devices). ARM devices such as Raspberry Pi are not supported.
+- The image is built for `amd64`/x64 (regular PCs, servers and x64 NAS devices) and `arm64` (64-bit ARM, such as [Raspberry Pi](#raspberry-pi)). 32-bit ARM is not supported.
 
 **Without Docker:**
 - **Node.js 22.18 or newer** and `npm`. The server runs TypeScript directly (`node server.ts`), which older Node versions cannot do.
@@ -170,7 +171,7 @@ First it asks for the **language**. It suggests the server's own language (from 
 2. **Docker or Node.js.**
    - **Docker** (recommended) uses the ready-made image `ghcr.io/emigrante/guiderr:latest`. Docker and Docker Compose are installed from Docker's own repository when they are missing (from the distribution on Arch, openSUSE and Alpine). Guiderr ends up in `/opt/guiderr` with `docker-compose.yml`, `.env` and the `data` folder.
    - **Node.js** builds Guiderr from source in `/opt/guiderr` and runs it as the `systemd` service `guiderr` under its own user. If the server has no Node.js 22.18 or newer, Node.js 24 is downloaded from nodejs.org (checksum verified) to `/usr/local/lib/guiderr-node`, without touching any other Node.js on the system.
-   - The Docker image only exists for x86_64. On ARM, such as a Raspberry Pi, the script uses Node.js. On Alpine it uses Docker, since the Node.js install needs `systemd`.
+   - Both work on x86_64 and 64-bit ARM, such as a [Raspberry Pi](#raspberry-pi). On Alpine the script uses Docker, since the Node.js install needs `systemd`.
 3. **Port and time zone.** Port `3000` and the server's own time zone are suggested.
 4. **Web server.** A web server in front of Guiderr gives it a domain name and HTTPS. Without one, Guiderr is opened on `http://<server-ip>:3000`, which is fine at home. A web server that is already installed is suggested.
 
@@ -203,7 +204,7 @@ curl -fsSL https://raw.githubusercontent.com/Emigrante/guiderr/main/install.sh |
 | Option | Meaning |
 | --- | --- |
 | `--lang CODE` | Language for the script and Guiderr: `en` (UK), `en-US`, `da`, `de`, `es`, `fr`, `it`, `nl`, `no`, `pl`, `pt` (Brazil), `fi` or `sv`. With `--yes` and no `--lang`, the server's language is used |
-| `--method docker\|node` | Docker (default on x86_64) or Node.js |
+| `--method docker\|node` | Docker (default) or Node.js |
 | `--distro NAME` | Skip detection: `debian`, `fedora`, `rhel`, `arch`, `suse` or `alpine` |
 | `--webserver NAME` | `none`, `nginx`, `apache` or `caddy` |
 | `--domain NAME` | Domain name for the web server |
@@ -350,6 +351,20 @@ To update in Portainer, open the stack and choose *Update the stack* with *Re-pu
 
 ---
 
+### Raspberry Pi
+
+Guiderr runs on Raspberry Pi 3, 4, 5 and Zero 2 W with a **64-bit** system, such as Raspberry Pi OS (64-bit), from version 2.3.5. Check with `getconf LONG_BIT`, which must answer `64`. A 32-bit system must be replaced with a 64-bit one: choose *Raspberry Pi OS (64-bit)* in Raspberry Pi Imager. Raspberry Pi 1, 2 and the first Zero are not supported.
+
+Install it with the [install script](#install-script-linux), or with [Docker Compose](#docker-compose) as on any other Linux server:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Emigrante/guiderr/main/install.sh | sudo bash
+```
+
+Choose Docker on a Pi with 1 GB of memory or less: it downloads a finished image, while the Node.js install builds Guiderr on the Pi. An installation made with Node.js before 2.3.5 goes on as it is, and is updated in the same way.
+
+---
+
 ### Windows (installer)
 
 Guiderr can be installed on 64-bit Windows 10, 11 and Windows Server 2016 or newer (with desktop) without Docker. The installer is tested on Windows Server 2022 and 2025. It runs in the background as a Windows service, starts with the PC before anyone signs in, and is started again if it stops unexpectedly. Node.js is included.
@@ -436,7 +451,7 @@ docker compose start
 To restore, stop the container, unpack the archive so that `C:\Guiderr\data` contains `store.json` and `.instance-secret`, and start it again.
 
 **Notes:**
-- The image is built for x64 (`amd64`), as almost all Windows PCs are. On Windows on ARM (such as Snapdragon laptops) Docker Desktop emulates it, which works but is slower.
+- The image is built for x64 (`amd64`), as almost all Windows PCs are, and for 64-bit ARM (`arm64`), such as Snapdragon laptops.
 - Guiderr also runs on Windows without Docker, with Node.js: see [Without Docker (Node.js)](#without-docker-nodejs). It then runs only while the PowerShell window is open. To run it as a service, use the [installer](#windows-installer).
 
 ---
@@ -845,7 +860,7 @@ docker compose up -d
 
 | Problem | Solution |
 | --- | --- |
-| `no matching manifest for linux/arm64` (or `linux/arm/v7`) | The image is built for `amd64`/x64 only. ARM devices such as Raspberry Pi are not supported. |
+| `no matching manifest for linux/arm64` (or `linux/arm/v7`) | `linux/arm64`: the image has been built for 64-bit ARM since 2.3.5. Run `docker compose pull` again. `linux/arm/v7` or `v6`: the system is 32-bit, which Guiderr does not support. Install a 64-bit system, see [Raspberry Pi](#raspberry-pi). |
 | The container keeps restarting, or the log shows `EACCES` | The data folder is owned by `root`. Run `sudo chown -R 1000:1000 data` and `docker compose restart`. |
 | `port is already allocated` / `EADDRINUSE` | Port 3000 is in use. Set `PORT=3001` (or another free port) in `.env` and run `docker compose up -d`. |
 | Cannot reach Plex, Jellyfin, Emby, Sonarr or Radarr from the container, or `fetch failed` on the guide | The message says why: `ENOTFOUND` means the name (e.g. `sonarr`) is unknown, often because the Guiderr container is no longer on the same Docker network after it was recreated; `ECONNREFUSED` means wrong IP or port, or the service is down. For Sonarr and Radarr, Guiderr already tries the Docker host and the usual container names (see [First-time setup](#first-time-setup)), and *Also tried* lists those addresses; if none answered, a firewall such as UFW may block traffic from containers to the host. Test with `docker exec Guiderr wget -qO- -T 5 http://sonarr:8989/api/v3/system/status`. `localhost` inside the container is the container itself. Use the host's LAN IP (e.g. `http://192.168.1.50:32400`), or put the services on the same Docker network ([see above](#next-to-plex-and-the-arrs-in-an-existing-docker-composeyml)). |
@@ -916,7 +931,7 @@ The commit links to the change on GitHub, so you can see exactly which code the 
 Every push to `main` runs the GitHub Actions workflow **Docker image** (`.github/workflows/docker-publish.yml`), which:
 
 1. **Raises the version automatically.** The last number of the previous version goes up by one, and the new version is saved as a tag on GitHub.
-2. **Builds the image** for `amd64`, with version, commit and build date included.
+2. **Builds the image** for `amd64` and `arm64`, with version, commit and build date included. It is started on a machine of each kind first, and nothing is published if it does not start.
 3. **Publishes** it as `ghcr.io/emigrante/guiderr:latest`.
 4. **Creates a release** on GitHub, *Guiderr X.Y.Z*, with the What's new text for the version and the changes since the previous one. The notes are made by `scripts/release-notes.ts`.
 

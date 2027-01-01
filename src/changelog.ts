@@ -144,6 +144,48 @@ export const CHANGELOG: ChangelogEntry[] = [
           ],
         },
       },
+      {
+        version: '2.3.5',
+        date: '2027-01-01',
+        items: {
+          no: [
+            '**Raspberry Pi:** Guiderr kan nå kjøre i Docker på Raspberry Pi 3, 4, 5 og Zero 2 W med 64-biters system, og på andre 64-biters ARM-maskiner. Installasjonsskriptet bruker Docker der også, og sier fra hvis systemet er 32-biters.',
+          ],
+          sv: [
+            '**Raspberry Pi:** Guiderr kan nu köras i Docker på Raspberry Pi 3, 4, 5 och Zero 2 W med 64-bitars system, och på andra 64-bitars ARM-enheter. Installationsskriptet använder Docker även där och säger till om systemet är 32-bitars.',
+          ],
+          da: [
+            '**Raspberry Pi:** Guiderr kan nu køre i Docker på Raspberry Pi 3, 4, 5 og Zero 2 W med et 64-bit system og på andre 64-bit ARM-enheder. Installationsscriptet bruger også Docker der og siger til, hvis systemet er 32-bit.',
+          ],
+          fi: [
+            '**Raspberry Pi:** Guiderr toimii nyt Dockerissa Raspberry Pi 3-, 4-, 5- ja Zero 2 W -laitteilla, joissa on 64-bittinen järjestelmä, sekä muilla 64-bittisillä ARM-laitteilla. Asennusskripti käyttää Dockeria myös niillä ja ilmoittaa, jos järjestelmä on 32-bittinen.',
+          ],
+          en: [
+            '**Raspberry Pi:** Guiderr now runs in Docker on Raspberry Pi 3, 4, 5 and Zero 2 W with a 64-bit system, and on other 64-bit ARM devices. The install script uses Docker there too, and says so if the system is 32-bit.',
+          ],
+          de: [
+            '**Raspberry Pi:** Guiderr läuft jetzt in Docker auf Raspberry Pi 3, 4, 5 und Zero 2 W mit 64-Bit-System und auf anderen 64-Bit-ARM-Geräten. Das Installationsskript nutzt auch dort Docker und meldet, wenn das System 32-Bit ist.',
+          ],
+          fr: [
+            '**Raspberry Pi :** Guiderr fonctionne maintenant dans Docker sur Raspberry Pi 3, 4, 5 et Zero 2 W avec un système 64 bits, et sur d’autres appareils ARM 64 bits. Le script d’installation y utilise aussi Docker et prévient si le système est en 32 bits.',
+          ],
+          es: [
+            '**Raspberry Pi:** Guiderr ya funciona en Docker en Raspberry Pi 3, 4, 5 y Zero 2 W con un sistema de 64 bits, y en otros equipos ARM de 64 bits. El script de instalación también usa Docker en ellos y avisa si el sistema es de 32 bits.',
+          ],
+          it: [
+            '**Raspberry Pi:** Guiderr ora funziona in Docker su Raspberry Pi 3, 4, 5 e Zero 2 W con un sistema a 64 bit, e su altri dispositivi ARM a 64 bit. Lo script di installazione usa Docker anche lì e avvisa se il sistema è a 32 bit.',
+          ],
+          pt: [
+            '**Raspberry Pi:** O Guiderr agora roda no Docker em Raspberry Pi 3, 4, 5 e Zero 2 W com sistema de 64 bits, e em outros aparelhos ARM de 64 bits. O script de instalação também usa o Docker neles e avisa se o sistema for de 32 bits.',
+          ],
+          nl: [
+            '**Raspberry Pi:** Guiderr draait nu in Docker op Raspberry Pi 3, 4, 5 en Zero 2 W met een 64-bits systeem, en op andere 64-bits ARM-apparaten. Het installatiescript gebruikt daar ook Docker en meldt het als het systeem 32-bits is.',
+          ],
+          pl: [
+            '**Raspberry Pi:** Guiderr działa teraz w Dockerze na Raspberry Pi 3, 4, 5 i Zero 2 W z systemem 64-bitowym oraz na innych 64-bitowych urządzeniach ARM. Skrypt instalacyjny także tam używa Dockera i informuje, jeśli system jest 32-bitowy.',
+          ],
+        },
+      },
     ],
   },
   {

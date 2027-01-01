@@ -1,0 +1,90 @@
+# Tests Guiderr on 64-bit ARM, as in a Raspberry Pi 3, 4 and 5, on real ARM machines:
+#
+#   image    builds the Docker image and starts it with the memory of a small Raspberry Pi
+#   script   install.sh as a Node.js service, and its answer on a 32-bit system
+#
+# The release workflow (docker-publish.yml) runs this before it publishes anything.
+name: Test ARM
+
+on:
+  push:
+    branches: [utvikling]
+    paths: [Dockerfile, .dockerignore, install.sh, package-lock.json, .github/workflows/test-arm.yml]
+  pull_request:
+    paths: [Dockerfile, .dockerignore, install.sh, package-lock.json, .github/workflows/test-arm.yml]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # -e and pipefail
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build --build-arg APP_VERSION=0.0.0 -t guiderr:arm .
+      - name: Start with 512 MB of memory
+        run: |
+          test "$(docker inspect -f '{{.Architecture}}' guiderr:arm)" = arm64
+          mkdir data && sudo chown 1000:1000 data
+          docker run -d --name guiderr -m 512m -e GUIDERR_UPDATE_CHECK=false -p 3000:3000 -v "$PWD/data:/app/data" guiderr:arm
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/api/health
+          curl -fsS http://127.0.0.1:3000/ | grep -qi '<div id="root"'
+          test "$(docker exec guiderr uname -m)" = aarch64
+          test "$(docker exec guiderr id -un)" = node
+          test "$(docker exec guiderr stat -c %U /app /app/server.ts /app/node_modules | sort -u)" = node
+          sudo test -s data/.instance-secret
+      - name: Without a data folder from outside
+        run: |
+          docker run -d --name volume -e GUIDERR_UPDATE_CHECK=false guiderr:arm
+          for i in $(seq 1 30); do docker exec volume wget -qO- http://127.0.0.1:3000/api/health && break; sleep 2; done
+          docker exec volume test -s /app/data/.instance-secret
+      - name: Build for x64 here, as the release builds for ARM on x64
+        run: |
+          docker build --platform linux/amd64 -t guiderr:x64 .
+          test "$(docker inspect -f '{{.Architecture}}' guiderr:x64)" = amd64
+      - name: Logs on failure
+        if: failure()
+        run: docker logs guiderr || true
+
+  script:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Docker is suggested, also on Raspberry Pi OS
+        run: |
+          bash install.sh --dry-run -y --webserver none --lang en | tee out.txt
+          grep -q 'ghcr.io\|docker compose' out.txt
+          docker run --rm -v "$PWD:/w:ro" -w /w debian:12 bash -c 'apt-get update -qq && apt-get install -y -qq curl >/dev/null && bash install.sh --dry-run -y --webserver none --lang no' | tee out.txt
+          grep -q 'docker compose' out.txt
+      - name: A 32-bit system is told what to do
+        run: |
+          mkdir fake && printf '#!/bin/sh\necho 32\n' > fake/getconf && chmod +x fake/getconf
+          # Without the Node.js of the machine.
+          for lang in en no sv da fi de fr es it pt nl pl; do
+            if PATH="$PWD/fake:/usr/bin:/bin" bash install.sh --dry-run -y --lang "$lang" > out.txt 2>&1; then cat out.txt; exit 1; fi
+            tail -n 2 out.txt
+            grep -q 'armv7l' out.txt && grep -q 'Zero 2 W' out.txt
+          done
+      - name: A web server without a domain is explained
+        run: |
+          if bash install.sh --dry-run -y --webserver nginx --lang en > out.txt 2>&1; then cat out.txt; exit 1; fi
+          grep -q -e "Error: --domain is needed" out.txt
+      - name: Node.js service
+        run: |
+          sudo bash install.sh -y --method node --port 3100 --webserver none --lang no
+          curl -fsS http://127.0.0.1:3100/api/health
+          sudo bash install.sh -y --update
+          curl -fsS http://127.0.0.1:3100/api/health
+      - name: Logs on failure
+        if: failure()
+        run: sudo journalctl -u guiderr --no-pager | tail -50 || true

@@ -12,7 +12,7 @@
   <a href="https://github.com/Emigrante/guiderr/releases"><img src="https://img.shields.io/github/v/tag/Emigrante/guiderr?label=version&sort=semver" alt="Version"></a>
   <a href="https://github.com/Emigrante/guiderr/actions/workflows/docker-publish.yml"><img src="https://github.com/Emigrante/guiderr/actions/workflows/docker-publish.yml/badge.svg" alt="Docker image"></a>
   <a href="https://github.com/Emigrante/guiderr/pkgs/container/guiderr"><img src="https://img.shields.io/badge/ghcr.io-emigrante%2Fguiderr-2496ED?logo=docker&logoColor=white" alt="Docker image on ghcr.io"></a>
-  <img src="https://img.shields.io/badge/platform-amd64-555" alt="amd64">
+  <img src="https://img.shields.io/badge/platform-amd64%20%7C%20arm64-555" alt="amd64 and arm64">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Emigrante/guiderr" alt="MIT License"></a>
 </p>
 
@@ -85,7 +85,7 @@ It runs as a single Docker container, needs no database, and is available in **1
 
 ## Quick start
 
-You need a Linux server, a Windows PC or Windows Server ([installer](docs/GUIDE.md#windows-installer)), or Docker on another system, a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
+You need a Linux server, a Raspberry Pi ([64-bit](docs/GUIDE.md#raspberry-pi)), a Windows PC or Windows Server ([installer](docs/GUIDE.md#windows-installer)), or Docker on another system, a Plex, Jellyfin or Emby server, Sonarr and/or Radarr, and a free [TMDB API key](https://www.themoviedb.org/settings/api). A free [Trakt](https://trakt.tv/oauth/applications) Client ID and a free [OMDb](https://www.omdbapi.com/apikey.aspx) API key are optional.
 
 ### Install script (Linux)
 
@@ -96,7 +96,7 @@ curl -fsSL https://raw.githubusercontent.com/Emigrante/guiderr/main/install.sh |
 The script:
 
 - **Finds your Linux distribution** by itself, or lets you pick it: Debian, Ubuntu, Linux Mint, Raspberry Pi OS, Fedora, RHEL, Rocky Linux, AlmaLinux, CentOS Stream, Arch, Manjaro, openSUSE or Alpine.
-- **Installs Guiderr with Docker** (and Docker itself if needed), or **as a Node.js service** on machines without Docker or with an ARM processor.
+- **Installs Guiderr with Docker** (and Docker itself if needed), or **as a Node.js service** if you prefer that.
 - **Can set up a web server** in front of Guiderr, either **Nginx**, **Apache** or **Caddy**, for your domain, with a free HTTPS certificate from Let's Encrypt. You can also skip this and open Guiderr on port 3000.
 - **Updates Guiderr** when you run it again.
 
